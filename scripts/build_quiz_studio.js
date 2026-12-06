@@ -731,7 +731,10 @@ async function run() {
         const dashOffset = timerProgress !== null ? (314.15 * (1 - timerProgress)).toFixed(2) : 314.15;
         const bloom1 = (timerNum !== null && timerNum % 2 === 0) ? 42 : 32;
         const bloom2 = (timerNum !== null && timerNum % 2 === 0) ? 85 : 68;
-        const imageGlowStyle = `box-shadow: 0 0 ${bloom1}px rgba(251, 191, 36, 0.85), 0 0 ${bloom2}px rgba(244, 114, 182, 0.75), 0 0 115px rgba(236, 72, 153, 0.55), 0 16px 45px rgba(0,0,0,0.22); border-color: #fef08a;`;
+        const bounceTransform1 = isReveal
+          ? 'transform: scale(1.025);'
+          : (timerNum !== null && timerNum % 2 === 0 ? 'transform: translateY(-8px) scale(1.022);' : 'transform: translateY(0px) scale(1.0);');
+        const imageGlowStyle = `box-shadow: 0 0 ${bloom1}px rgba(251, 191, 36, 0.85), 0 0 ${bloom2}px rgba(244, 114, 182, 0.75), 0 0 115px rgba(236, 72, 153, 0.55), 0 16px 45px rgba(0,0,0,0.22); border-color: #fef08a; ${bounceTransform1}`;
 
         return `<!DOCTYPE html>
 <html>
@@ -956,7 +959,7 @@ async function run() {
         r1VConcat += `[${k}:v]setsar=1[r1v${k}];`;
         r1VConcatInputs += `[r1v${k}]`;
       }
-      r1VConcat += `${r1VConcatInputs}concat=n=${numR1Slides}:v=1:a=0[vbase];[vbase]format=yuv420p[vout];`;
+      r1VConcat += `${r1VConcatInputs}concat=n=${numR1Slides}:v=1:a=0[vbase];[vbase]scale=w='trunc(1080*(1+0.012*abs(sin(t*3.14159)))/2)*2':h='trunc(1920*(1+0.012*abs(sin(t*3.14159)))/2)*2':eval=frame,crop=1080:1920:(iw-1080)/2:(ih-1920)/2,format=yuv420p[vout];`;
 
       const aIdx_intro = numR1Slides;
       const aIdx_tick = numR1Slides + 1;
@@ -1164,11 +1167,12 @@ async function run() {
     box-shadow: 0 14px 40px ${cardShadow}, 0 4px 15px rgba(0,0,0,0.1);
     background: #0f172a;
     display: flex; align-items: center; justify-content: center;
+    transform: ${(timerNum !== null && timerNum % 2 === 0) ? 'translateY(-6px) scale(1.015)' : 'translateY(0px) scale(1.0)'};
   }
   .photo-card.glow {
     border: 5px solid ${glowBorder};
     box-shadow: 0 0 38px ${glowShadow}, 0 16px 40px rgba(0,0,0,0.25);
-    transform: scale(1.035);
+    transform: translateY(-8px) scale(1.045);
   }
   .photo-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
   .card-badge {
@@ -1291,7 +1295,7 @@ async function run() {
       r2VConcat += `[${k}:v]setsar=1[r2v${k}];`;
       r2VConcatInputs += `[r2v${k}]`;
     }
-    r2VConcat += `${r2VConcatInputs}concat=n=${numR2Slides}:v=1:a=0[vbase];[vbase]format=yuv420p[vout];`;
+    r2VConcat += `${r2VConcatInputs}concat=n=${numR2Slides}:v=1:a=0[vbase];[vbase]scale=w='trunc(1080*(1+0.012*abs(sin(t*3.14159)))/2)*2':h='trunc(1920*(1+0.012*abs(sin(t*3.14159)))/2)*2':eval=frame,crop=1080:1920:(iw-1080)/2:(ih-1920)/2,format=yuv420p[vout];`;
 
     const aIdx2_qVoice = numR2Slides;
     const aIdx2_tick = numR2Slides + 1;
