@@ -217,24 +217,59 @@ function deleteVideo(accessToken, videoId) {
   });
 }
 
-function searchMyRecentVideos(accessToken) {
+function youtubeGetJson(accessToken, apiPath) {
   return new Promise((resolve) => {
     https.get({
       hostname: 'www.googleapis.com',
       port: 443,
-      path: '/youtube/v3/search?part=snippet&forMine=true&type=video&order=date&maxResults=25',
+      path: apiPath,
       headers: { 'Authorization': 'Bearer ' + accessToken }
     }, res => {
       let data = '';
       res.on('data', chunk => data += chunk);
       res.on('end', () => {
         try {
-          const parsed = JSON.parse(data);
-          resolve(parsed.items || []);
-        } catch (e) { resolve([]); }
+          resolve(JSON.parse(data));
+        } catch (e) {
+          resolve(null);
+        }
       });
-    }).on('error', () => resolve([]));
+    }).on('error', () => resolve(null));
   });
+}
+
+/**
+ * Fetch the last 25 uploaded videos using channels.list (1 unit) + playlistItems.list (1 unit)
+ * instead of search.list (100 units), saving 98 quota units per run.
+ */
+async function searchMyRecentVideos(accessToken) {
+  const channelData = await youtubeGetJson(
+    accessToken,
+    '/youtube/v3/channels?part=contentDetails&mine=true'
+  );
+  const uploadsPlaylistId =
+    channelData &&
+    channelData.items &&
+    channelData.items[0] &&
+    channelData.items[0].contentDetails &&
+    channelData.items[0].contentDetails.relatedPlaylists &&
+    channelData.items[0].contentDetails.relatedPlaylists.uploads;
+
+  if (!uploadsPlaylistId) return [];
+
+  const playlistData = await youtubeGetJson(
+    accessToken,
+    `/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(uploadsPlaylistId)}&maxResults=25`
+  );
+  const items = (playlistData && playlistData.items) || [];
+
+  // Normalize to the { id: { videoId }, snippet } shape expected by callers
+  return items
+    .filter(item => item && item.snippet && item.snippet.resourceId && item.snippet.resourceId.videoId)
+    .map(item => ({
+      id: { videoId: item.snippet.resourceId.videoId },
+      snippet: item.snippet
+    }));
 }
 
 async function main() {
