@@ -983,7 +983,7 @@ async function run() {
         `[${aIdx_rev}:a]adelay=${delayRevVoice1}|${delayRevVoice1},volume=1.8[v_rev];` +
         `[${aIdx_bgm}:a]volume=0.18[a_bgm];` +
         `[v_intro][a_tick][a_chime][v_rev][a_bgm]amix=inputs=5:duration=longest[amix];` +
-        `[amix]afade=t=out:st=${(totalR1Dur - 0.7).toFixed(2)}:d=0.7[aout]`;
+        `[amix]afade=t=out:st=${(totalR1Dur - 0.25).toFixed(2)}:d=0.25[aout]`;
 
       const ffmpegCmd1 = `ffmpeg -y ${r1VidInputs.join(' ')} ` +
         `-i "${r1VoiceQ}" -i "${tickAudio10}" -i "${chimeAudio}" -i "${r1VoiceRev}" -stream_loop -1 -i "${bgmTrack1}" ` +
@@ -1318,7 +1318,7 @@ async function run() {
       `[${aIdx2_rev}:a]adelay=${delayRevVoice2}|${delayRevVoice2},volume=1.8[v_rev];` +
       `[${aIdx2_bgm}:a]volume=0.18[a_bgm];` +
       `[v_q][a_tick][a_chime][v_rev][a_bgm]amix=inputs=5:duration=longest[amix];` +
-      `[amix]afade=t=out:st=${(totalR2Dur - 0.7).toFixed(2)}:d=0.7[aout]`;
+      `[amix]afade=t=out:st=${(totalR2Dur - 0.25).toFixed(2)}:d=0.25[aout]`;
 
     const ffmpegCmd2 = `ffmpeg -y ${r2VidInputs.join(' ')} ` +
       `-i "${r2VoiceQ}" -i "${tickAudio10}" -i "${chimeAudio}" -i "${r2VoiceRev}" -stream_loop -1 -i "${bgmTrack2}" ` +
