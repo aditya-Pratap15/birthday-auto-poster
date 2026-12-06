@@ -236,6 +236,121 @@ function getBgmTrack(index = 1) {
   return tracks[(index - 1) % tracks.length];
 }
 
+/**
+ * Render a 3-second seamless looping 1080x1920 animated background MP4
+ * rotating across 3 styles (Floating Bokeh, Hollywood Spotlights, Light Waves + Icons)
+ * in rich Soft Pink (female) or Soft Blue (male) without washed-out white centers.
+ */
+async function renderAnimatedQuizBackground(browser, tempDir, styleNum, isFemale, outMp4) {
+  const c1 = isFemale ? '#fbcfe8' : '#bae6fd';
+  const c2 = isFemale ? '#f9a8d4' : '#93c5fd';
+  const c3 = isFemale ? '#f472b6' : '#60a5fa';
+  const orb1 = isFemale ? 'rgba(236, 72, 153, 0.30)' : 'rgba(14, 165, 233, 0.30)';
+  const orb2 = isFemale ? 'rgba(251, 191, 36, 0.28)' : 'rgba(251, 191, 36, 0.26)';
+  const orb3 = isFemale ? 'rgba(217, 70, 239, 0.24)' : 'rgba(99, 102, 241, 0.24)';
+  const iconColor = isFemale ? 'rgba(190, 24, 93, 0.20)' : 'rgba(3, 105, 161, 0.20)';
+
+  const html = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1080px; height: 1920px; overflow: hidden; }
+  canvas { display: block; width: 1080px; height: 1920px; }
+</style></head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920, tau = Math.PI * 2;
+    const orbs = Array.from({ length: 18 }, (_, i) => ({
+      x: (i * 197) % W, y: (i * 313) % H, r: 80 + (i % 5) * 45,
+      speed: 1 + (i % 3), phase: (i * 0.37) % tau,
+      color: i % 3 === 0 ? '${orb1}' : (i % 3 === 1 ? '${orb2}' : '${orb3}')
+    }));
+    const sparkles = Array.from({ length: 36 }, (_, i) => ({
+      x: (i * 139 + 50) % W, y: (i * 227 + 80) % H, size: 7 + (i % 4) * 4,
+      speed: 1 + (i % 2), phase: (i * 0.51) % tau,
+      sym: i % 3 === 0 ? '?' : (i % 3 === 1 ? '★' : '✦')
+    }));
+    window.renderAt = function(p) {
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.25, 120, W * 0.5, H * 0.5, H * 0.9);
+      bg.addColorStop(0, '${c1}'); bg.addColorStop(0.5, '${c2}'); bg.addColorStop(1, '${c3}');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      if (${styleNum} === 1) {
+        for (const o of orbs) {
+          const yy = ((o.y - p * H * 0.35 * o.speed) % (H + 400) + (H + 400)) % (H + 400) - 200;
+          const xx = o.x + Math.sin(p * tau + o.phase) * 45;
+          const g = ctx.createRadialGradient(xx, yy, 0, xx, yy, o.r);
+          g.addColorStop(0, o.color); g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(xx, yy, o.r, 0, tau); ctx.fill();
+        }
+        for (const s of sparkles) {
+          const yy = ((s.y - p * H * 0.5 * s.speed) % H + H) % H;
+          const a = 0.30 + 0.55 * (0.5 + 0.5 * Math.sin(p * tau * 2 + s.phase));
+          ctx.fillStyle = 'rgba(245, 158, 11, ' + a.toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(s.x + Math.cos(p * tau + s.phase) * 18, yy, s.size * 0.7, 0, tau); ctx.fill();
+        }
+      } else if (${styleNum} === 2) {
+        for (let k = 0; k < 3; k++) {
+          ctx.save();
+          const baseX = k === 0 ? 180 : (k === 1 ? 540 : 900);
+          ctx.translate(baseX, -80); ctx.rotate(Math.sin(p * tau + k * 2.1) * 0.26);
+          const beam = ctx.createLinearGradient(0, 0, 0, H * 1.15);
+          beam.addColorStop(0, k === 1 ? 'rgba(251, 191, 36, 0.36)' : '${orb1}');
+          beam.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = beam; ctx.beginPath();
+          ctx.moveTo(-60, 0); ctx.lineTo(60, 0); ctx.lineTo(420, H * 1.15); ctx.lineTo(-420, H * 1.15);
+          ctx.closePath(); ctx.fill(); ctx.restore();
+        }
+        for (const s of sparkles) {
+          const yy = ((s.y - p * H * 0.45) % H + H) % H;
+          const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(p * tau * 2 + s.phase));
+          ctx.fillStyle = 'rgba(255, 255, 255, ' + a.toFixed(2) + ')';
+          ctx.font = 'bold ' + (s.size * 2.2) + 'px Arial'; ctx.fillText('✦', s.x, yy);
+        }
+      } else {
+        for (let w = 0; w < 4; w++) {
+          ctx.beginPath();
+          const baseY = 380 + w * 380; ctx.moveTo(0, baseY);
+          for (let x = 0; x <= W; x += 30) ctx.lineTo(x, baseY + Math.sin(x * 0.006 + p * tau + w * 1.4) * 70);
+          ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+          ctx.fillStyle = w % 2 === 0 ? '${orb1}' : '${orb2}'; ctx.globalAlpha = 0.42; ctx.fill(); ctx.globalAlpha = 1;
+        }
+        for (const s of sparkles) {
+          const yy = ((s.y - p * H * 0.4 * s.speed) % H + H) % H;
+          ctx.save(); ctx.translate(s.x + Math.sin(p * tau + s.phase) * 28, yy);
+          ctx.rotate(Math.sin(p * tau + s.phase) * 0.25);
+          ctx.fillStyle = '${iconColor}';
+          ctx.font = '900 ' + (34 + (s.size % 28)) + 'px Arial'; ctx.fillText(s.sym, 0, 0); ctx.restore();
+        }
+      }
+    };
+  </script>
+</body>
+</html>`;
+
+  const bgDir = path.join(tempDir, `bg_s${styleNum}_${isFemale ? 'f' : 'm'}`);
+  if (fs.existsSync(bgDir)) fs.rmSync(bgDir, { recursive: true, force: true });
+  fs.mkdirSync(bgDir, { recursive: true });
+
+  const bgPage = await browser.newPage();
+  await bgPage.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
+  await bgPage.setContent(html, { waitUntil: 'load' });
+  const totalFrames = 75;
+  for (let f = 0; f < totalFrames; f++) {
+    await bgPage.evaluate((p) => window.renderAt(p), f / totalFrames);
+    await bgPage.screenshot({ path: path.join(bgDir, `f_${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 88 });
+  }
+  await bgPage.close();
+
+  execSync(
+    `ffmpeg -y -framerate 25 -i "${path.join(bgDir, 'f_%04d.jpg')}" -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p "${outMp4}"`,
+    { stdio: 'pipe' }
+  );
+  try { fs.rmSync(bgDir, { recursive: true, force: true }); } catch (_) {}
+}
+
 async function run() {
   const args = process.argv.slice(2);
   const todayPath = path.join(ROOT_DIR, 'today_posts.json');
@@ -745,7 +860,7 @@ async function run() {
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     width: 1080px; height: 1920px;
-    background: ${bgGrad3};
+    background: transparent;
     color: #0f172a; font-family: 'Inter', sans-serif;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
     padding: 70px 55px 40px 55px; position: relative; overflow: hidden;
@@ -896,32 +1011,38 @@ async function run() {
 </html>`;
       }
 
+      const daySeed = Math.floor(Date.now() / 86400000);
+      const r1BgStyle = (daySeed % 3) + 1;
+      const r1BgLoopMp4 = path.join(tempReelDir, 'r1_bg_loop.mp4');
+      console.log(`   🎨 Rendering animated quiz background (Style ${r1BgStyle}, ${isFemale3 ? 'Soft Pink' : 'Soft Blue'})...`);
+      await renderAnimatedQuizBackground(browser, tempReelDir, r1BgStyle, isFemale3, r1BgLoopMp4);
+
       const pReel1 = await browser.newPage();
       await pReel1.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
 
       await safeSetContent(pReel1, getReel1Html('Q_INTRO', null, 0, false));
       const r1SlideQ = path.join(tempReelDir, 'r1_q.png');
-      await pReel1.screenshot({ path: r1SlideQ, type: 'png' });
+      await pReel1.screenshot({ path: r1SlideQ, type: 'png', omitBackground: true });
 
       await safeSetContent(pReel1, getReel1Html('A', null, 0, false));
       const r1SlideA = path.join(tempReelDir, 'r1_opt_a.png');
-      await pReel1.screenshot({ path: r1SlideA, type: 'png' });
+      await pReel1.screenshot({ path: r1SlideA, type: 'png', omitBackground: true });
 
       await safeSetContent(pReel1, getReel1Html('B', null, 0, false));
       const r1SlideB = path.join(tempReelDir, 'r1_opt_b.png');
-      await pReel1.screenshot({ path: r1SlideB, type: 'png' });
+      await pReel1.screenshot({ path: r1SlideB, type: 'png', omitBackground: true });
 
       await safeSetContent(pReel1, getReel1Html('C', null, 0, false));
       const r1SlideC = path.join(tempReelDir, 'r1_opt_c.png');
-      await pReel1.screenshot({ path: r1SlideC, type: 'png' });
+      await pReel1.screenshot({ path: r1SlideC, type: 'png', omitBackground: true });
 
       await safeSetContent(pReel1, getReel1Html('D', null, 0, false));
       const r1SlideD = path.join(tempReelDir, 'r1_opt_d.png');
-      await pReel1.screenshot({ path: r1SlideD, type: 'png' });
+      await pReel1.screenshot({ path: r1SlideD, type: 'png', omitBackground: true });
 
       await safeSetContent(pReel1, getReel1Html(null, null, 0, false));
       const r1SlidePrompt = path.join(tempReelDir, 'r1_prompt.png');
-      await pReel1.screenshot({ path: r1SlidePrompt, type: 'png' });
+      await pReel1.screenshot({ path: r1SlidePrompt, type: 'png', omitBackground: true });
 
       const optCycle1 = ['A', 'B', 'C', 'D'];
       for (let s = 1; s <= 5; s++) {
@@ -930,12 +1051,12 @@ async function run() {
         const currentGlowOpt = optCycle1[(s - 1) % 4];
         await safeSetContent(pReel1, getReel1Html(currentGlowOpt, currentNumber, prog, false));
         const sPath = path.join(tempReelDir, `r1_timer_${s}.png`);
-        await pReel1.screenshot({ path: sPath, type: 'png' });
+        await pReel1.screenshot({ path: sPath, type: 'png', omitBackground: true });
       }
 
       await safeSetContent(pReel1, getReel1Html(null, null, 1.0, true));
       const r1SlideReveal = path.join(tempReelDir, 'r1_reveal.png');
-      await pReel1.screenshot({ path: r1SlideReveal, type: 'png' });
+      await pReel1.screenshot({ path: r1SlideReveal, type: 'png', omitBackground: true });
       await pReel1.close();
 
       const r1VidInputs = [];
@@ -953,19 +1074,22 @@ async function run() {
       r1VidInputs.push(`-loop 1 -t ${r1RevealDur} -i "${r1SlideReveal}"`);
 
       const numR1Slides = 6 + 5 + 1;
-      let r1VConcat = '';
-      let r1VConcatInputs = '';
-      for (let k = 0; k < numR1Slides; k++) {
-        r1VConcat += `[${k}:v]setsar=1[r1v${k}];`;
-        r1VConcatInputs += `[r1v${k}]`;
-      }
-      r1VConcat += `${r1VConcatInputs}concat=n=${numR1Slides}:v=1:a=0[vbase];[vbase]scale=w='trunc(1080*(1+0.012*abs(sin(t*3.14159)))/2)*2':h='trunc(1920*(1+0.012*abs(sin(t*3.14159)))/2)*2':eval=frame,crop=1080:1920:(iw-1080)/2:(ih-1920)/2,format=yuv420p[vout];`;
-
       const aIdx_intro = numR1Slides;
       const aIdx_tick = numR1Slides + 1;
       const aIdx_chime = numR1Slides + 2;
       const aIdx_rev = numR1Slides + 3;
       const aIdx_bgm = numR1Slides + 4;
+      const bgIdx1 = numR1Slides + 5;
+
+      let r1VConcat = '';
+      let r1VConcatInputs = '';
+      for (let k = 0; k < numR1Slides; k++) {
+        r1VConcat += `[${k}:v]format=yuva420p,setsar=1[r1v${k}];`;
+        r1VConcatInputs += `[r1v${k}]`;
+      }
+      r1VConcat += `${r1VConcatInputs}concat=n=${numR1Slides}:v=1:a=0[vbase];` +
+        `[vbase]scale=w='trunc(1080*(1+0.012*abs(sin(t*3.14159)))/2)*2':h='trunc(1920*(1+0.012*abs(sin(t*3.14159)))/2)*2':eval=frame,crop=1080:1920:(iw-1080)/2:(ih-1920)/2[fg];` +
+        `[${bgIdx1}:v][fg]overlay=0:0:shortest=1,format=yuv420p[vout];`;
 
       const tickAudio10 = path.join(ASSETS_AUDIO_DIR, 'tick_tick_10s.mp3');
       const chimeAudio = path.join(ASSETS_AUDIO_DIR, 'winner_chime.mp3');
@@ -986,7 +1110,7 @@ async function run() {
         `[amix]afade=t=out:st=${(totalR1Dur - 0.25).toFixed(2)}:d=0.25[aout]`;
 
       const ffmpegCmd1 = `ffmpeg -y ${r1VidInputs.join(' ')} ` +
-        `-i "${r1VoiceQ}" -i "${tickAudio10}" -i "${chimeAudio}" -i "${r1VoiceRev}" -stream_loop -1 -i "${bgmTrack1}" ` +
+        `-i "${r1VoiceQ}" -i "${tickAudio10}" -i "${chimeAudio}" -i "${r1VoiceRev}" -stream_loop -1 -i "${bgmTrack1}" -stream_loop -1 -i "${r1BgLoopMp4}" ` +
         `-filter_complex "${r1FilterComplex}" ` +
         `-map "[vout]" -map "[aout]" -t ${totalR1Dur} -c:v libx264 -preset fast -crf 22 -c:a aac -b:a 192k -movflags +faststart "${targetReel1Out}"`;
 
@@ -1110,7 +1234,7 @@ async function run() {
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     width: 1080px; height: 1920px;
-    background: ${bgGrad};
+    background: transparent;
     color: #0f172a; font-family: 'Inter', sans-serif;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
     padding: 70px 55px 40px 55px; position: relative; overflow: hidden;
@@ -1254,13 +1378,19 @@ async function run() {
 </html>`;
     }
 
+    const daySeed2 = Math.floor(Date.now() / 86400000);
+    const r2BgStyle = ((daySeed2 + 1) % 3) + 1;
+    const r2BgLoopMp4 = path.join(tempReelDir, 'r2_bg_loop.mp4');
+    console.log(`   🎨 Rendering animated quiz background (Style ${r2BgStyle}, ${isFemale ? 'Soft Pink' : 'Soft Blue'})...`);
+    await renderAnimatedQuizBackground(browser, tempReelDir, r2BgStyle, isFemale, r2BgLoopMp4);
+
     const pReel2 = await browser.newPage();
     await pReel2.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
 
     // Render question slide
     await safeSetContent(pReel2, getReel2Html(null, 0, false, null));
     const r2SlideQ = path.join(tempReelDir, 'r2_q.png');
-    await pReel2.screenshot({ path: r2SlideQ, type: 'png' });
+    await pReel2.screenshot({ path: r2SlideQ, type: 'png', omitBackground: true });
 
     // Render 5 circular timer frames
     const optCycle = ['A', 'B', 'C', 'D'];
@@ -1270,13 +1400,13 @@ async function run() {
       const currentGlowOpt = optCycle[(s - 1) % 4];
       await safeSetContent(pReel2, getReel2Html(currentNumber, prog, false, currentGlowOpt));
       const sPath = path.join(tempReelDir, `r2_timer_${s}.png`);
-      await pReel2.screenshot({ path: sPath, type: 'png' });
+      await pReel2.screenshot({ path: sPath, type: 'png', omitBackground: true });
     }
 
     // Render reveal slide (no standalone outro card; ends cleanly for seamless loop)
     await safeSetContent(pReel2, getReel2Html(null, 1.0, true, null));
     const r2SlideReveal = path.join(tempReelDir, 'r2_reveal.png');
-    await pReel2.screenshot({ path: r2SlideReveal, type: 'png' });
+    await pReel2.screenshot({ path: r2SlideReveal, type: 'png', omitBackground: true });
     await pReel2.close();
 
     // Assemble Reel 2 Video Inputs
@@ -1289,19 +1419,22 @@ async function run() {
     r2VidInputs.push(`-loop 1 -t ${r2RevealDur} -i "${r2SlideReveal}"`);
 
     const numR2Slides = 1 + 5 + 1;
-    let r2VConcat = '';
-    let r2VConcatInputs = '';
-    for (let k = 0; k < numR2Slides; k++) {
-      r2VConcat += `[${k}:v]setsar=1[r2v${k}];`;
-      r2VConcatInputs += `[r2v${k}]`;
-    }
-    r2VConcat += `${r2VConcatInputs}concat=n=${numR2Slides}:v=1:a=0[vbase];[vbase]scale=w='trunc(1080*(1+0.012*abs(sin(t*3.14159)))/2)*2':h='trunc(1920*(1+0.012*abs(sin(t*3.14159)))/2)*2':eval=frame,crop=1080:1920:(iw-1080)/2:(ih-1920)/2,format=yuv420p[vout];`;
-
     const aIdx2_qVoice = numR2Slides;
     const aIdx2_tick = numR2Slides + 1;
     const aIdx2_chime = numR2Slides + 2;
     const aIdx2_rev = numR2Slides + 3;
     const aIdx2_bgm = numR2Slides + 4;
+    const bgIdx2 = numR2Slides + 5;
+
+    let r2VConcat = '';
+    let r2VConcatInputs = '';
+    for (let k = 0; k < numR2Slides; k++) {
+      r2VConcat += `[${k}:v]format=yuva420p,setsar=1[r2v${k}];`;
+      r2VConcatInputs += `[r2v${k}]`;
+    }
+    r2VConcat += `${r2VConcatInputs}concat=n=${numR2Slides}:v=1:a=0[vbase];` +
+      `[vbase]scale=w='trunc(1080*(1+0.012*abs(sin(t*3.14159)))/2)*2':h='trunc(1920*(1+0.012*abs(sin(t*3.14159)))/2)*2':eval=frame,crop=1080:1920:(iw-1080)/2:(ih-1920)/2[fg];` +
+      `[${bgIdx2}:v][fg]overlay=0:0:shortest=1,format=yuv420p[vout];`;
 
     const tickAudio10 = path.join(ASSETS_AUDIO_DIR, "tick_tick_10s.mp3");
     const chimeAudio = path.join(ASSETS_AUDIO_DIR, "winner_chime.mp3");
@@ -1321,7 +1454,7 @@ async function run() {
       `[amix]afade=t=out:st=${(totalR2Dur - 0.25).toFixed(2)}:d=0.25[aout]`;
 
     const ffmpegCmd2 = `ffmpeg -y ${r2VidInputs.join(' ')} ` +
-      `-i "${r2VoiceQ}" -i "${tickAudio10}" -i "${chimeAudio}" -i "${r2VoiceRev}" -stream_loop -1 -i "${bgmTrack2}" ` +
+      `-i "${r2VoiceQ}" -i "${tickAudio10}" -i "${chimeAudio}" -i "${r2VoiceRev}" -stream_loop -1 -i "${bgmTrack2}" -stream_loop -1 -i "${r2BgLoopMp4}" ` +
       `-filter_complex "${r2FilterComplex}" ` +
       `-map "[vout]" -map "[aout]" -t ${totalR2Dur} -c:v libx264 -preset fast -crf 22 -c:a aac -b:a 192k -movflags +faststart "${targetReel2Out}"`;
 
