@@ -696,6 +696,7 @@ async function normalizePayload(raw) {
       reel_title: c.reel_title || '',
       reel_script: c.reel_script || '',
       reel_caption: c.reel_caption || '',
+      animated_captions: Array.isArray(c.animated_captions) ? c.animated_captions : [],
       hashtags: c.hashtags || `#${celebName.replace(/\s+/g, '')} #BornToday #${dateStr}`,
       image_path: `collages/${cleanSlug}_Page_${idx + 1}_Tribute.jpg`,
       scheduled_publish_time: c.scheduled_publish_time || c.unix_timestamp || schedInfo.timestamp,

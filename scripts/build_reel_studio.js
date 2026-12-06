@@ -441,13 +441,80 @@ function formatAssTime(seconds) {
  *  - Drop Shadow: Deep 3px shadow (&HB0000000&)
  *  - Locked baseline: \an2\pos(540,1060) zero-jitter positioning
  */
-function createSubtitlesAss(boundaries, rawComment, fullNarration, voiceDuration, outroStartTime, totalDuration, assPath, hookText = '') {
+function hexToAssColor(hex, fallback = '&H0015CCFA&') {
+  if (!hex || typeof hex !== 'string') return fallback;
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return fallback;
+  const r = clean.slice(0, 2);
+  const g = clean.slice(2, 4);
+  const b = clean.slice(4, 6);
+  return `&H00${b}${g}${r}&`.toUpperCase();
+}
+
+function createSubtitlesAss(boundaries, rawComment, fullNarration, voiceDuration, outroStartTime, totalDuration, assPath, hookText = '', animatedCaptions = []) {
   const events = [];
 
-  const COLOR_YELLOW = '&H0000E6FF&'; // #FFE600 Retro Yellow (AABBGGRR)
+  const COLOR_YELLOW = '&H0015CCFA&'; // #FACC15 High-Contrast Yellow (AABBGGRR)
   const COLOR_WHITE = '&H00FFFFFF&';  // #FFFFFF Crisp White
 
-  if (boundaries && boundaries.length > 5) {
+  if (Array.isArray(animatedCaptions) && animatedCaptions.length > 0) {
+    // Use pre-chunked 1-3 word ALL CAPS captions with power-word color highlights
+    const parsedChunks = animatedCaptions
+      .map(c => ({
+        text: String(c && c.text ? c.text : '').trim().toUpperCase(),
+        powerWords: new Set(
+          (Array.isArray(c && c.power_words) ? c.power_words : [])
+            .map(w => String(w).trim().toUpperCase().replace(/[^A-Z0-9']/g, ''))
+            .filter(Boolean)
+        ),
+        highlightAss: hexToAssColor(c && c.highlight_color, COLOR_YELLOW)
+      }))
+      .filter(c => c.text.length > 0);
+
+    const totalCapWords = parsedChunks.reduce((acc, c) => acc + c.text.split(/\s+/).filter(Boolean).length, 0);
+    const hasBoundaries = boundaries && boundaries.length > 3;
+    const bList = hasBoundaries ? boundaries.map(b => ({
+      start: b.start !== undefined ? b.start : (b.offset || 0) / 10000000,
+      end: b.end !== undefined ? b.end : ((b.offset || 0) + (b.duration || 0)) / 10000000
+    })) : [];
+
+    let wordCursor = 0;
+    for (let c = 0; c < parsedChunks.length; c++) {
+      const cap = parsedChunks[c];
+      const capWords = cap.text.split(/\s+/).filter(Boolean);
+      const wc = Math.max(1, capWords.length);
+
+      let chunkStart, chunkEnd;
+      if (hasBoundaries && totalCapWords > 0) {
+        const startIdx = Math.min(bList.length - 1, Math.floor((wordCursor / totalCapWords) * bList.length));
+        const endIdx = Math.min(bList.length - 1, Math.max(startIdx, Math.floor(((wordCursor + wc) / totalCapWords) * bList.length) - 1));
+        chunkStart = bList[startIdx].start;
+        chunkEnd = (c === parsedChunks.length - 1)
+          ? Math.min(voiceDuration + 0.1, bList[bList.length - 1].end + 0.2)
+          : Math.max(bList[endIdx].end + 0.04, chunkStart + 0.25);
+      } else {
+        const wordDur = voiceDuration / Math.max(1, totalCapWords);
+        chunkStart = wordCursor * wordDur;
+        chunkEnd = Math.min(voiceDuration + 0.1, (wordCursor + wc) * wordDur);
+      }
+      wordCursor += wc;
+      if (chunkEnd <= chunkStart) chunkEnd = chunkStart + 0.25;
+
+      const styledWords = capWords.map(w => {
+        const norm = w.replace(/[^A-Z0-9']/g, '');
+        if (norm && cap.powerWords.has(norm)) {
+          return `{\\c${cap.highlightAss}\\b1}${w}{\\c${COLOR_WHITE}}`;
+        }
+        return `{\\c${COLOR_WHITE}}${w}`;
+      }).join(' ');
+
+      // Center-middle placement with snappy pop-in scale animation
+      events.push(
+        `Dialogue: 0,${formatAssTime(chunkStart)},${formatAssTime(chunkEnd)},Default,,0,0,0,,` +
+        `{\\an5\\pos(540,980)\\fs82\\b1\\fscx85\\fscy85\\t(0,85,\\fscx106\\fscy106)\\t(85,150,\\fscx100\\fscy100)\\fad(50,30)}${styledWords}`
+      );
+    }
+  } else if (boundaries && boundaries.length > 5) {
     const words = boundaries.map(b => {
       let rawWord = b.text.trim();
 
@@ -1280,7 +1347,7 @@ async function buildReel(post, index = 1) {
   } else {
     hookCandidate = narration.split(/[.!?]/)[0] || '';
   }
-  createSubtitlesAss(boundaries, rawComment, narration, voiceDuration, outroStartTime, totalDuration, localAssPath, hookCandidate);
+  createSubtitlesAss(boundaries, rawComment, narration, voiceDuration, outroStartTime, totalDuration, localAssPath, hookCandidate, post.animated_captions || []);
 
   // 5. Collect 4 Era Photos
   const rawUrls = post.photo_urls || [];
