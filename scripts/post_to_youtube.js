@@ -46,6 +46,50 @@ const DEFAULT_CLIENT_SECRET = (process.env.YOUTUBE_CLIENT_SECRET || '').trim();
 const DEFAULT_REFRESH_TOKEN = (process.env.YOUTUBE_REFRESH_TOKEN || '').trim();
 
 /**
+ * Compute day-of-week-aware YouTube Shorts publish timestamp (seconds)
+ * based on YouTube Studio "When your viewers are on YouTube" (IST) insights,
+ * with human-like minute & second jitter (never landing on exact :00 or :30).
+ */
+function getHumanYouTubeScheduleTs(dateStr, slotIndex) {
+  const nowTs = Math.floor(Date.now() / 1000);
+  const baseDateStr = (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr))
+    ? dateStr
+    : new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+
+  // Midnight IST for baseDateStr
+  const midnightIstMs = new Date(`${baseDateStr}T00:00:00+05:30`).getTime();
+  const istDay = new Date(`${baseDateStr}T12:00:00+05:30`).getUTCDay(); // 0=Sun..6=Sat
+
+  // Base offsets in minutes from midnight IST (slots 0..4: H1, Q1, H2, Q2, H3)
+  let baseMinutesBySlot;
+  if (istDay === 0 || istDay === 5 || istDay === 6) {
+    // Sun / Fri / Sat: strong 10 PM -> 5 AM peak tail
+    baseMinutesBySlot = [22 * 60 + 10, 23 * 60 + 45, 25 * 60 + 20, 26 * 60 + 50, 28 * 60 + 25];
+  } else if (istDay === 1) {
+    // Mon: ultra-bright 11 PM -> 5 AM window
+    baseMinutesBySlot = [22 * 60 + 25, 23 * 60 + 50, 25 * 60 + 15, 26 * 60 + 45, 28 * 60 + 15];
+  } else {
+    // Tue / Wed / Thu: brightest core 11 PM -> 4 AM before 5 AM fade
+    baseMinutesBySlot = [22 * 60 + 40, 24 * 60 + 5, 25 * 60 + 25, 26 * 60 + 40, 27 * 60 + 55];
+  }
+
+  const baseMin = baseMinutesBySlot[slotIndex] ?? (22 * 60 + 15 + slotIndex * 90);
+  // Random jitter: -12 to +12 minutes, avoiding :00 and :30
+  let jitterMin = Math.floor(Math.random() * 25) - 12;
+  let finalTotalMin = baseMin + jitterMin;
+  let modMin = ((finalTotalMin % 60) + 60) % 60;
+  if (modMin === 0 || modMin === 30) {
+    finalTotalMin += (Math.random() < 0.5 ? 3 : -4);
+  }
+
+  // Random seconds: 4 to 56 (never :00)
+  const randSec = 4 + Math.floor(Math.random() * 53);
+  const targetTs = Math.floor(midnightIstMs / 1000) + finalTotalMin * 60 + randSec;
+
+  return Math.max(targetTs, nowTs + 900);
+}
+
+/**
  * Exchange refresh token for fresh OAuth access token
  */
 async function getYouTubeAccessToken(clientId, clientSecret, refreshToken) {
@@ -372,10 +416,9 @@ async function main() {
       continue;
     }
 
-    // Scheduling: 60 minutes after Facebook photo (20 min after Instagram Reel)
-    const nowTs = Math.floor(Date.now() / 1000);
-    const schedTs = post.scheduled_publish_time || post.unix_timestamp || null;
-    const ytSchedTs = schedTs ? (schedTs + 3600) : (nowTs + 3600);
+    // Day-of-week-aware YouTube peak scheduling (slots 0, 2, 4) with human-like minute & second jitter
+    const ytSchedTs = getHumanYouTubeScheduleTs(data.date, i * 2);
+    const ytIstStr = new Date(ytSchedTs * 1000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
 
     const title = `${celebName} Turns ${post.age} Today! 🎬 #shorts #borntoday`.slice(0, 95);
     const cleanedHighlights = cleanCaptionBeats(post.caption || '');
@@ -387,7 +430,7 @@ async function main() {
 
     const tags = ['shorts', 'borntoday', 'celebrity birthdays', 'hollywood', celebName, 'entertainment'];
 
-    console.log(`[📤] Uploading YouTube Short for: ${celebName}...`);
+    console.log(`[📤] Uploading YouTube Short for: ${celebName} (Scheduled: ${ytIstStr} IST)...`);
     const uploadRes = await uploadYouTubeShort(accessToken, reelPath, {
       title,
       description,
@@ -464,8 +507,9 @@ async function main() {
         continue;
       }
 
-      const nowTs = Math.floor(Date.now() / 1000);
-      const schedTs = q.scheduled_publish_time || (nowTs + 3600);
+      // Day-of-week-aware YouTube peak scheduling (slots 1, 3) with human-like minute & second jitter
+      const schedTs = getHumanYouTubeScheduleTs(data.date, qIdx * 2 + 1);
+      const qIstStr = new Date(schedTs * 1000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
 
             const title = (q.type === 'reel_quiz_type1'
         ? `Guess The Star Celebrating a Birthday Today! 🎂 10s Trivia #shorts`
@@ -481,7 +525,7 @@ async function main() {
       const description = formatUnicodeBold(rawDescription);
       const tags = ['shorts', 'quiz', 'trivia', 'celebrity quiz', 'hollywood', 'entertainment', 'guess the star'];
 
-      console.log(`[🎬] Uploading YouTube Quiz Short for: ${celebName} (${q.type})...`);
+      console.log(`[🎬] Uploading YouTube Quiz Short for: ${celebName} (${q.type}) (Scheduled: ${qIstStr} IST)...`);
       const uploadRes = await uploadYouTubeShort(accessToken, reelPath, {
         title,
         description,
