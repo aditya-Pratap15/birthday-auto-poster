@@ -663,8 +663,8 @@ async function run() {
     ${logoUri ? `<img src="${logoUri}">` : ''}
   </div>
   <div class="title">Born Today Hollywood</div>
-  <div class="cta-badge">Like & Follow for Daily Updates 🎬</div>
-  <div class="sub-text">Join thousands of cinema lovers every day!</div>
+  <div class="cta-badge">Follow for Tomorrow's Quiz! 🎬</div>
+  <div class="sub-text">Guess the daily Hollywood birthday every morning!</div>
 </body>
 </html>`;
   }
@@ -710,8 +710,9 @@ async function run() {
       const pronoun3 = isFemale3 ? 'her' : 'his';
       const agePhrase3 = q3Post.age ? `${pronoun3} ${q3Post.age}th` : 'a';
 
-      const q1FullText = `Can you guess which beloved Hollywood star is celebrating ${agePhrase3} birthday today? Option A: ${q3OptA.name}! Option B: ${q3OptB.name}! Option C: ${q3OptC.name}! Or Option D: ${q3OptD.name}! Your ten-second countdown begins right now!`;
-      const r1FullText = `That's right! Option ${q3Post.correct_option || 'A'} is ${q3TargetName}${q3Post.age ? ', turning ' + q3Post.age + ' today' : ''}! Read the full story in the caption below!`;
+      const ageHook3 = q3Post.age ? ` turning ${q3Post.age} today` : '';
+      const q1FullText = `Can you guess this Hollywood star${ageHook3}? A: ${q3OptA.name}, B: ${q3OptB.name}, C: ${q3OptC.name}, or D: ${q3OptD.name}! Drop your guess before time runs out!`;
+      const r1FullText = `Option ${q3Post.correct_option || 'A'} is ${q3TargetName}! Did you guess it in time? Follow for tomorrow's daily quiz!`;
 
       await synthesizeVoiceWithRetry(q1FullText, voice3, r1VoiceQ);
       await new Promise(r => setTimeout(r, 600));
@@ -864,7 +865,7 @@ async function run() {
         <circle class="timer-bg-circle" cx="60" cy="60" r="50"></circle>
         <circle class="timer-progress-circle" cx="60" cy="60" r="50"></circle>
       </svg>
-      <div class="timer-number">${timerNum !== null ? timerNum : (isReveal ? '0' : '10')}</div>
+      <div class="timer-number">${timerNum !== null ? timerNum : (isReveal ? '0' : '5')}</div>
     </div>
   </div>
 
@@ -932,9 +933,9 @@ async function run() {
       await pReel1.screenshot({ path: r1SlidePrompt, type: 'png' });
 
       const optCycle1 = ['A', 'B', 'C', 'D'];
-      for (let s = 1; s <= 10; s++) {
-        const prog = s / 10;
-        const currentNumber = 11 - s;
+      for (let s = 1; s <= 5; s++) {
+        const prog = s / 5;
+        const currentNumber = 6 - s;
         const currentGlowOpt = optCycle1[(s - 1) % 4];
         await safeSetContent(pReel1, getReel1Html(currentGlowOpt, currentNumber, prog, false));
         const sPath = path.join(tempReelDir, `r1_timer_${s}.png`);
@@ -958,14 +959,14 @@ async function run() {
       r1VidInputs.push(`-loop 1 -t ${t1_d.toFixed(2)} -i "${r1SlideD}"`);
       r1VidInputs.push(`-loop 1 -t ${t1_prompt.toFixed(2)} -i "${r1SlidePrompt}"`);
 
-      for (let s = 1; s <= 10; s++) {
+      for (let s = 1; s <= 5; s++) {
         r1VidInputs.push(`-loop 1 -t 1.00 -i "${path.join(tempReelDir, `r1_timer_${s}.png`)}"`);
       }
-      const r1RevealDur = (dur1Rev + 3.00).toFixed(2);
+      const r1RevealDur = (dur1Rev + 0.60).toFixed(2);
       r1VidInputs.push(`-loop 1 -t ${r1RevealDur} -i "${r1SlideReveal}"`);
-      r1VidInputs.push(`-loop 1 -t 2.80 -i "${r1SlideOutro}"`);
+      r1VidInputs.push(`-loop 1 -t 1.40 -i "${r1SlideOutro}"`);
 
-      const numR1Slides = 6 + 10 + 1 + 1;
+      const numR1Slides = 6 + 5 + 1 + 1;
       let r1VConcat = '';
       let r1VConcatInputs = '';
       for (let k = 0; k < numR1Slides; k++) {
@@ -985,13 +986,13 @@ async function run() {
       const bgmTrack1 = getBgmTrack(1);
 
       const delayTick1 = (dur1Q * 1000).toFixed(0);
-      const delayChime1 = ((dur1Q + 10) * 1000).toFixed(0);
-      const delayRevVoice1 = ((dur1Q + 10.3) * 1000).toFixed(0);
-      const totalR1Dur = (dur1Q + 10 + parseFloat(r1RevealDur) + 2.80).toFixed(2);
+      const delayChime1 = ((dur1Q + 5) * 1000).toFixed(0);
+      const delayRevVoice1 = ((dur1Q + 5.25) * 1000).toFixed(0);
+      const totalR1Dur = (dur1Q + 5 + parseFloat(r1RevealDur) + 1.40).toFixed(2);
 
       const r1FilterComplex = r1VConcat +
         `[${aIdx_intro}:a]volume=1.8[v_intro];` +
-        `[${aIdx_tick}:a]adelay=${delayTick1}|${delayTick1},volume=1.2[a_tick];` +
+        `[${aIdx_tick}:a]atrim=0:5,asetpts=PTS-STARTPTS,adelay=${delayTick1}|${delayTick1},volume=1.2[a_tick];` +
         `[${aIdx_chime}:a]adelay=${delayChime1}|${delayChime1},volume=1.6[a_chime];` +
         `[${aIdx_rev}:a]adelay=${delayRevVoice1}|${delayRevVoice1},volume=1.8[v_rev];` +
         `[${aIdx_bgm}:a]volume=0.18[a_bgm];` +
@@ -1098,9 +1099,9 @@ async function run() {
 
     const r2VoiceQ = path.join(tempReelDir, 'r2_q_voice.mp3');
     const r2VoiceRev = path.join(tempReelDir, 'r2_rev_voice.mp3');
-    const q4AgeStr = q4Post.age ? `, celebrating their ${q4Post.age}th birthday today` : '';
-    const q2FullText = `Which of these four legendary screen stars is ${q4TargetName}${q4AgeStr}? Look closely at Options A, B, C, and D! Your ten-second countdown starts now!`;
-    const r2FullText = `That's right! Option ${r2CorrectOpt} is ${q4TargetName}! Read the full story in the caption below!`;
+    const q4AgeStr = q4Post.age ? `, turning ${q4Post.age} today` : '';
+    const q2FullText = `Which of these four faces is ${q4TargetName}${q4AgeStr}? Look closely and drop your guess in the comments!`;
+    const r2FullText = `It's Option ${r2CorrectOpt}, ${q4TargetName}! Follow for tomorrow's daily Hollywood quiz!`;
     const voiceName = isFemale ? 'af_sarah' : 'am_liam';
 
     await new Promise(r => setTimeout(r, 1000));
@@ -1245,7 +1246,7 @@ async function run() {
         <circle class="timer-bg-circle" cx="60" cy="60" r="50"></circle>
         <circle class="timer-progress-circle" cx="60" cy="60" r="50"></circle>
       </svg>
-      <div class="timer-number">${timerNum !== null ? timerNum : (isReveal ? '0' : '10')}</div>
+      <div class="timer-number">${timerNum !== null ? timerNum : (isReveal ? '0' : '5')}</div>
     </div>
   </div>
 
@@ -1278,11 +1279,11 @@ async function run() {
     const r2SlideQ = path.join(tempReelDir, 'r2_q.png');
     await pReel2.screenshot({ path: r2SlideQ, type: 'png' });
 
-    // Render 10 circular timer frames
+    // Render 5 circular timer frames
     const optCycle = ['A', 'B', 'C', 'D'];
-    for (let s = 1; s <= 10; s++) {
-      const prog = s / 10;
-      const currentNumber = 11 - s;
+    for (let s = 1; s <= 5; s++) {
+      const prog = s / 5;
+      const currentNumber = 6 - s;
       const currentGlowOpt = optCycle[(s - 1) % 4];
       await safeSetContent(pReel2, getReel2Html(currentNumber, prog, false, currentGlowOpt));
       const sPath = path.join(tempReelDir, `r2_timer_${s}.png`);
@@ -1303,14 +1304,14 @@ async function run() {
     // Assemble Reel 2 Video Inputs
     const r2VidInputs = [];
     r2VidInputs.push(`-loop 1 -t ${dur2Q.toFixed(2)} -i "${r2SlideQ}"`);
-    for (let s = 1; s <= 10; s++) {
+    for (let s = 1; s <= 5; s++) {
       r2VidInputs.push(`-loop 1 -t 1.00 -i "${path.join(tempReelDir, `r2_timer_${s}.png`)}"`);
     }
-    const r2RevealDur = (dur2Rev + 3.00).toFixed(2);
+    const r2RevealDur = (dur2Rev + 0.60).toFixed(2);
     r2VidInputs.push(`-loop 1 -t ${r2RevealDur} -i "${r2SlideReveal}"`);
-    r2VidInputs.push(`-loop 1 -t 2.80 -i "${r2SlideOutro}"`);
+    r2VidInputs.push(`-loop 1 -t 1.40 -i "${r2SlideOutro}"`);
 
-    const numR2Slides = 1 + 10 + 1 + 1;
+    const numR2Slides = 1 + 5 + 1 + 1;
     let r2VConcat = '';
     let r2VConcatInputs = '';
     for (let k = 0; k < numR2Slides; k++) {
@@ -1329,13 +1330,13 @@ async function run() {
     const chimeAudio = path.join(ASSETS_AUDIO_DIR, "winner_chime.mp3");
     const bgmTrack2 = getBgmTrack(2);
     const delayTick2 = (dur2Q * 1000).toFixed(0);
-    const delayChime2 = ((dur2Q + 10) * 1000).toFixed(0);
-    const delayRevVoice2 = ((dur2Q + 10.3) * 1000).toFixed(0);
-    const totalR2Dur = (dur2Q + 10 + parseFloat(r2RevealDur) + 2.80).toFixed(2);
+    const delayChime2 = ((dur2Q + 5) * 1000).toFixed(0);
+    const delayRevVoice2 = ((dur2Q + 5.25) * 1000).toFixed(0);
+    const totalR2Dur = (dur2Q + 5 + parseFloat(r2RevealDur) + 1.40).toFixed(2);
 
     const r2FilterComplex = r2VConcat +
       `[${aIdx2_qVoice}:a]volume=1.8[v_q];` +
-      `[${aIdx2_tick}:a]adelay=${delayTick2}|${delayTick2},volume=1.2[a_tick];` +
+      `[${aIdx2_tick}:a]atrim=0:5,asetpts=PTS-STARTPTS,adelay=${delayTick2}|${delayTick2},volume=1.2[a_tick];` +
       `[${aIdx2_chime}:a]adelay=${delayChime2}|${delayChime2},volume=1.6[a_chime];` +
       `[${aIdx2_rev}:a]adelay=${delayRevVoice2}|${delayRevVoice2},volume=1.8[v_rev];` +
       `[${aIdx2_bgm}:a]volume=0.18[a_bgm];` +

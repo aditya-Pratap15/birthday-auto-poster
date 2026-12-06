@@ -693,6 +693,7 @@ async function normalizePayload(raw) {
       photo_urls: finalPhotos,
       caption: c.caption || '',
       comment: c.comment || '',
+      reel_title: c.reel_title || '',
       reel_script: c.reel_script || '',
       reel_caption: c.reel_caption || '',
       hashtags: c.hashtags || `#${celebName.replace(/\s+/g, '')} #BornToday #${dateStr}`,

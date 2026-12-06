@@ -383,8 +383,9 @@ async function main() {
     // Adopt already-uploaded Short if found on channel
     if (!post.youtube_video_id && recentUploads.length > 0 && !isForce) {
       const match = recentUploads.find(item => {
-        const title = (item.snippet && item.snippet.title) || '';
-        return title.toLowerCase().includes(celebName.toLowerCase());
+        const title = ((item.snippet && item.snippet.title) || '').toLowerCase();
+        const blindPrefix = (post.reel_title || '').replace(/#shorts/gi, '').trim().toLowerCase().slice(0, 25);
+        return title.includes(celebName.toLowerCase()) || (blindPrefix && title.includes(blindPrefix));
       });
       if (match && match.id && match.id.videoId) {
         post.youtube_video_id = match.id.videoId;
@@ -420,12 +421,22 @@ async function main() {
     const ytSchedTs = getHumanYouTubeScheduleTs(data.date, i * 2);
     const ytIstStr = new Date(ytSchedTs * 1000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
 
-    const title = `${celebName} Turns ${post.age} Today! 🎬 #shorts #borntoday`.slice(0, 95);
-    const cleanedHighlights = cleanCaptionBeats(post.caption || '');
-    const rawDescription = `Happy Birthday to ${celebName}! 🎂 Celebrating their ${post.age}th birthday today!\n\n` +
-      `🎬 Notable roles & career highlights:\n${cleanedHighlights}\n\n` +
-      `❓ What is your favorite movie or performance of ${celebName}? Tell us in the comments! 👇\n\n` +
-      `#shorts #borntoday #${safeName.toLowerCase()} #celebritybirthdays #hollywood #actor #cinema`;
+    // Blind-storytelling title: use reel_title (no name/birthday spoilers) when available
+    let rawTitle = (post.reel_title || '').trim();
+    if (!rawTitle) {
+      rawTitle = `The Untold Story Behind This Hollywood Legend! 🎬 #shorts`;
+    } else if (!/#shorts/i.test(rawTitle)) {
+      rawTitle = `${rawTitle} #shorts`;
+    }
+    const title = rawTitle.slice(0, 95);
+
+    const debatePrompt = cleanCaptionBeats(post.comment || '');
+    const cleanedCaption = cleanCaptionBeats(post.reel_caption || post.caption || '');
+    const rawDescription =
+      (debatePrompt ? `💬 ${debatePrompt}\n\n` : '') +
+      `🎯 Guess the daily Hollywood birthday every morning — subscribe for tomorrow's quiz!\n\n` +
+      (cleanedCaption ? `${cleanedCaption}\n\n` : '') +
+      `#shorts #borntoday #celebritybirthdays #hollywood #cinema`;
     const description = formatUnicodeBold(rawDescription);
 
     const tags = ['shorts', 'borntoday', 'celebrity birthdays', 'hollywood', celebName, 'entertainment'];
@@ -511,16 +522,18 @@ async function main() {
       const schedTs = getHumanYouTubeScheduleTs(data.date, qIdx * 2 + 1);
       const qIstStr = new Date(schedTs * 1000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
 
-            const title = (q.type === 'reel_quiz_type1'
-        ? `Guess The Star Celebrating a Birthday Today! 🎂 10s Trivia #shorts`
-        : `Which Hollywood Star Turns ${q.age || ''} Today? 🔍 Celebrity Quiz #shorts`).slice(0, 95);
+      const title = (q.type === 'reel_quiz_type1'
+        ? `Can You Guess This Hollywood Star in 3 Clues? ⚡ #shorts`
+        : `Only 1% Know Which Star Turns ${q.age || ''} Today! 🔍 #shorts`).slice(0, 95);
       const cleanedCaption = (q.caption || '')
         .replace(/\*\*Beat\s*\d+\s*[:\-–—]?\*\*\s*[:\-–—]?\s*/gi, '')
         .replace(/\*Beat\s*\d+\s*[:\-–—]?\*\s*[:\-–—]?\s*/gi, '')
         .replace(/\bBeat\s*\d+\s*[:\-–—]?\s*/gi, '')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
-      const rawDescription = `${cleanedCaption}\n\n` +
+      const rawDescription = `💬 Did you guess it before the reveal? Drop your answer below!\n` +
+        `🎯 Guess the daily Hollywood birthday every morning — subscribe for tomorrow's quiz!\n\n` +
+        `${cleanedCaption}\n\n` +
         `#shorts #quiz #celebrityquiz #trivia #borntoday #hollywood`;
       const description = formatUnicodeBold(rawDescription);
       const tags = ['shorts', 'quiz', 'trivia', 'celebrity quiz', 'hollywood', 'entertainment', 'guess the star'];

@@ -572,12 +572,12 @@ function createSubtitlesAss(boundaries, rawComment, fullNarration, voiceDuration
     });
   }
 
-  // Single Outro Screen: Text pops up smoothly at 0.70s and stays until the end of video (POSITION: Y=1160)
-  const outroTextStart = outroStartTime + 0.70;
+  // Single Outro Screen: Text pops up smoothly at 0.25s and stays until the end of video (POSITION: Y=1160)
+  const outroTextStart = outroStartTime + 0.25;
   const outroTextEnd = totalDuration + 2.0;
   events.push(
     `Dialogue: 0,${formatAssTime(outroTextStart)},${formatAssTime(outroTextEnd)},Default,,0,0,0,,` +
-    `{\\an5\\pos(540,1160)\\fscx0\\fscy0\\t(0,350,\\fscx100\\fscy100)\\fad(150,0)\\b1\\fsize58\\c${COLOR_YELLOW}}BORN TODAY HOLLYWOOD\\N\\N{\\b1\\fsize46\\c${COLOR_WHITE}}Like & Follow for daily updates 🎬`
+    `{\\an5\\pos(540,1160)\\fscx0\\fscy0\\t(0,250,\\fscx100\\fscy100)\\fad(120,0)\\b1\\fsize50\\c${COLOR_YELLOW}}GUESS THE DAILY BIRTHDAY\\N\\N{\\b1\\fsize42\\c${COLOR_WHITE}}Follow for tomorrow's quiz! 🎬`
   );
 
   const assContent = `[Script Info]
@@ -1252,8 +1252,8 @@ async function buildReel(post, index = 1) {
   const eraSlideDuration = slideshowContentDuration / numEraSlides;
   let framesPerSlide = Math.round(eraSlideDuration * 25);
 
-  // Single Outro Screen (2.8s total):
-  const OUTRO_DURATION = 2.80;
+  // Short Outro Screen (1.10s total) to preserve seamless re-watch loop:
+  const OUTRO_DURATION = 1.10;
   const outroStartTime = slideshowContentDuration;
   const totalDuration = slideshowContentDuration + OUTRO_DURATION;
 
