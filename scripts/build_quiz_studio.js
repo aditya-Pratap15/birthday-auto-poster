@@ -388,10 +388,6 @@ async function run() {
 </head>
 <body>
   <div class="header">
-    <div class="badge-bar">
-      ${logoUri ? `<img src="${logoUri}">` : ''}
-      <span>Born Today Hollywood Trivia</span>
-    </div>
     <div class="headline">WHO IS THIS BIRTHDAY STAR? 🎂</div>
     <div class="sub-headline">${subTitleText1}</div>
   </div>
@@ -585,10 +581,6 @@ async function run() {
 </head>
 <body>
   <div class="header">
-    <div class="badge-bar">
-      ${logoUri ? `<img src="${logoUri}">` : ''}
-      <span>Born Today Hollywood Face Match</span>
-    </div>
     <div class="headline-wrap">
       <div class="headline-top">WHICH ONE IS</div>
       <div class="headline-name">${q2TargetName.toUpperCase()}? ${emoji}</div>
@@ -855,10 +847,6 @@ async function run() {
 </head>
 <body>
   <div class="header">
-    <div class="badge-bar">
-      ${logoUri ? `<img src="${logoUri}">` : ''}
-      <span>Born Today Hollywood Reel Quiz</span>
-    </div>
     <div class="headline-zoom">WHO IS THIS BIRTHDAY STAR? 🎂</div>
     <div class="timer-wrap">
       <svg class="timer-svg" viewBox="0 0 120 120">
@@ -1228,10 +1216,6 @@ async function run() {
 </head>
 <body>
   <div class="header">
-    <div class="badge-bar">
-      ${logoUri ? `<img src="${logoUri}">` : ''}
-      <span>Born Today Hollywood Reel Match</span>
-    </div>
     <div class="headline-wrap">
       <div class="headline-top">WHICH ONE IS</div>
       <div class="headline-name">${q4TargetName.toUpperCase()}? ${emoji}</div>
