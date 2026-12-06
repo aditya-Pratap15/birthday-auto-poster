@@ -644,7 +644,7 @@ function createSubtitlesAss(boundaries, rawComment, fullNarration, voiceDuration
   const ctaEnd = totalDuration;
   events.push(
     `Dialogue: 0,${formatAssTime(ctaStart)},${formatAssTime(ctaEnd)},Default,,0,0,0,,` +
-    `{\\an5\\pos(540,1460)\\fscx0\\fscy0\\t(0,220,\\fscx100\\fscy100)\\fad(120,80)\\b1\\fsize38\\c${COLOR_YELLOW}}Follow for daily birthdays & tomorrow's quiz! 🎬`
+    `{\\an5\\pos(540,1460)\\fscx0\\fscy0\\t(0,220,\\fscx100\\fscy100)\\fad(120,80)\\b1\\fsize38\\c${COLOR_YELLOW}}Follow for daily Hollywood birthday stories! 🎬`
   );
 
   const assContent = `[Script Info]
