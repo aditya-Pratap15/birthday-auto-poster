@@ -65,17 +65,17 @@
       "page_name": "Born Today Hollywood",
       "page_id_env": "FB_PAGE_ID_BORN",
       "token_env": "FB_TOKEN_BORN",
-      "reel_path": "reels/Judd_Apatow_Reel.mp4",
       "fb_post_id": "122126996847506930",
       "fb_post_url": "https://www.facebook.com/1345901645276194/posts/122126996847506930",
+      "fb_reel_id": "1525502802691361",
       "fb_collage_photo_id": "122126996847506930",
       "collage_cdn_url": "https://scontent-ord5-2.xx.fbcdn.net/v/t39.30808-6/925198033_122126996853506930_5549964153562107703_n.jpg?_nc_cat=101&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=054031&_nc_ohc=U30y601QmQcQ7kNvwFg5h9I&_nc_oc=AdrUo-MmZWLZvWY4mjn7oq5JaKcb2TJmj_Mt86x8wfZW3p0m34CZcmrIdL_Hzp5uE9M&_nc_zt=23&_nc_ht=scontent-ord5-2.xx&edm=AMAeTUEEAAAA&_nc_gid=pjUKK51iYJGbG0anZIiHuQ&_nc_tpa=Q5bMBQLIWv0OW9OwNV7uFTGldPiwWi6xu55dU20EUouS-olQ4Xio5cagwtBMynYfmt_dOMrOrGSJ79cV0Q&oh=00_AQWrXJd4OUPItcUqobijMtg__fQFCzCgSyxoCslZ0_dbng&oe=6B1AA808",
-      "fb_reel_id": "1525502802691361",
-      "fb_reel_scheduled_time": 1796560800,
+      "reel_path": "reels/Judd_Apatow_Reel.mp4",
+      "ig_post_id": "18120499655153654",
+      "ig_reel_id": "17981045393928913",
       "youtube_video_id": "qwLZvayF4Dg",
       "youtube_url": "https://www.youtube.com/shorts/qwLZvayF4Dg",
-      "ig_post_id": "18120499655153654",
-      "ig_reel_id": "17981045393928913"
+      "fb_reel_scheduled_time": 1796560800
     },
     {
       "id": "2026-12-06_02_Sarah_Rafferty",
@@ -140,15 +140,15 @@
       "page_name": "Born Today Hollywood",
       "page_id_env": "FB_PAGE_ID_BORN",
       "token_env": "FB_TOKEN_BORN",
-      "reel_path": "reels/Sarah_Rafferty_Reel.mp4",
       "fb_post_id": "122126996979506930",
       "fb_post_url": "https://www.facebook.com/1345901645276194/posts/122126996979506930",
+      "fb_reel_id": "4462493740679266",
       "fb_collage_photo_id": "122126996979506930",
       "collage_cdn_url": "https://scontent-ord5-1.xx.fbcdn.net/v/t39.30808-6/916913471_122126996985506930_8227292329900264578_n.jpg?_nc_cat=100&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=054031&_nc_ohc=k-7kNnbf4fkQ7kNvwFZjX3J&_nc_oc=Adrg5I8jQ4yJ8YchfHz7eJgCYXXk8uPReZ6Ca-Ekr9zEquP4gwqRe29GH8mbvWuMl8M&_nc_zt=23&_nc_ht=scontent-ord5-1.xx&edm=AMAeTUEEAAAA&_nc_gid=MD-gg9zi9MemNMigPJpP-w&_nc_tpa=Q5bMBQI5m_dF0v_RsviTS4XivZVe51UWQlXhvFsl1HS8WHZtmKBPF_y-7kG-_IuFN9Vziy-5YxcEAJ3enA&oh=00_AQWV1jRPevKUVnTeoNFNbZNyJ_rEiJnA0-scWxRV87V6ZQ&oe=6B1A9C95",
-      "fb_reel_id": "4462493740679266",
-      "fb_reel_scheduled_time": 1796578800,
+      "reel_path": "reels/Sarah_Rafferty_Reel.mp4",
       "youtube_video_id": "B9BWWgs4J-c",
-      "youtube_url": "https://www.youtube.com/shorts/B9BWWgs4J-c"
+      "youtube_url": "https://www.youtube.com/shorts/B9BWWgs4J-c",
+      "fb_reel_scheduled_time": 1796578800
     },
     {
       "id": "2026-12-06_03_Molly_Gordon",
@@ -213,15 +213,15 @@
       "page_name": "Born Today Hollywood",
       "page_id_env": "FB_PAGE_ID_BORN",
       "token_env": "FB_TOKEN_BORN",
-      "reel_path": "reels/Molly_Gordon_Reel.mp4",
       "fb_post_id": "122126997255506930",
       "fb_post_url": "https://www.facebook.com/1345901645276194/posts/122126997255506930",
+      "fb_reel_id": "2239317520299478",
       "fb_collage_photo_id": "122126997255506930",
       "collage_cdn_url": "https://scontent-ord5-2.xx.fbcdn.net/v/t39.30808-6/922744862_122126997261506930_3462109336776898976_n.jpg?_nc_cat=100&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=054031&_nc_ohc=prFlwpHf098Q7kNvwHTJgzI&_nc_oc=Adra4t_NXmmbh4l04fK6ib5kvgsNI4C56iFSqRBYLrHeb5wSbVVqDIegncTWgc242KE&_nc_zt=23&_nc_ht=scontent-ord5-2.xx&edm=AMAeTUEEAAAA&_nc_gid=QAQhRHRb8yBv3cZ3zkJirg&_nc_tpa=Q5bMBQJoHjbu-5tUhJGiJcUF9x8f2btM8O2NkCia6vM_geiz4pzZOfDIehXjTgi17cDlo0iwAYa1mjHpyQ&oh=00_AQWiiOLtNMJOGak9qLEtQAgC8KHIkn_o1dZcK5-N5ajhOw&oe=6B1A7BF8",
-      "fb_reel_id": "2239317520299478",
-      "fb_reel_scheduled_time": 1796596800,
+      "reel_path": "reels/Molly_Gordon_Reel.mp4",
       "youtube_video_id": "3_vnlzIpJSw",
-      "youtube_url": "https://www.youtube.com/shorts/3_vnlzIpJSw"
+      "youtube_url": "https://www.youtube.com/shorts/3_vnlzIpJSw",
+      "fb_reel_scheduled_time": 1796596800
     }
   ],
   "quiz_posts": [
