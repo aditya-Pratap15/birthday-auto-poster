@@ -1482,19 +1482,16 @@ async function buildReel(post, index = 1) {
       const nudgeX = (nudgeAmp * Math.cos(radP2)).toFixed(2);
       const nudgeY = (nudgeAmp * Math.sin(radP2)).toFixed(2);
 
-      const tInStart = 0.45;
-      const tInEnd = 0.90;
       const tOutStart = (eraSlideDuration - 0.65).toFixed(2);
       const tOutEnd = (eraSlideDuration - 0.05).toFixed(2);
       const slideRise = 180;
       const cutoutSettledY = cfg.cutoutTop;
 
-      const uIn = `min(1,max(0,(t-${tInStart})/0.45))`;
-      const easeIn = `(1-pow(1-${uIn},3))`;
       const uOut = `min(1,max(0,(t-${tOutStart})/0.60))`;
       const easeOut = `pow(${uOut},3)`;
 
-      const cutoutYExpr = `if(lt(t,${tInStart}), ${cutoutSettledY + slideRise}, if(lt(t,${tInEnd}), ${cutoutSettledY} + ${slideRise}*(1-${easeIn}), if(lt(t,${tOutStart}), ${cutoutSettledY}, ${cutoutSettledY} + ${slideRise}*${easeOut})))`;
+      // Celeb cutout is already visible in its resting position at t=0 (no entrance transition; exit only)
+      const cutoutYExpr = `if(lt(t,${tOutStart}), ${cutoutSettledY}, ${cutoutSettledY} + ${slideRise}*${easeOut})`;
 
       // Arrow Center-Method Trajectory:
       const tArcStart = 1.35;
@@ -1524,9 +1521,9 @@ async function buildReel(post, index = 1) {
 
       filterComplex +=
         `[${k}:v]zoompan=z='min(zoom+0.00040,1.07)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${framesPerSlide}:s=1080x1920:fps=25,setsar=1[base_zoom0];` +
-        `[${celebCutoutInputIdx}:v]format=yuva420p,fade=t=in:st=${tInStart}:d=0.35:alpha=1,fade=t=out:st=${tOutStart}:d=0.55:alpha=1[celeb_fade];` +
+        `[${celebCutoutInputIdx}:v]format=yuva420p,fade=t=out:st=${tOutStart}:d=0.55:alpha=1[celeb_fade];` +
         `[${celebArrowInputIdx}:v]rotate=a='${rotExpr}':ow=${cfg.boxSize}:oh=${cfg.boxSize}:c=none,format=yuva420p,fade=t=out:st=${tOutStart}:d=0.55:alpha=1[celeb_arrow_rot];` +
-        `[base_zoom0][celeb_fade]overlay=x=${cfg.cutoutLeft}:y='${cutoutYExpr}':enable='between(t,${tInStart},${tOutEnd})'[with_celeb];` +
+        `[base_zoom0][celeb_fade]overlay=x=${cfg.cutoutLeft}:y='${cutoutYExpr}':enable='between(t,0,${tOutEnd})'[with_celeb];` +
         `[with_celeb][celeb_arrow_rot]overlay=x='${arrowXExpr}':y='${arrowYExpr}':enable='${arrowEnableExpr}',setsar=1[slide${k}];`;
     } else if (k === 1) {
       filterComplex += `[${k}:v]zoompan=z='max(1.07-0.00040*on,1.0)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${framesPerSlide}:s=1080x1920:fps=25,setsar=1[slide${k}];`;
@@ -1609,24 +1606,19 @@ async function buildReel(post, index = 1) {
     }
   }
 
-  // Black lead-in input for the opening entrance transition (no standalone outro card)
-  const blackIntroIdx = inputs.length;
-  inputs.push(['-f', 'lavfi', '-t', D_trans.toFixed(2), '-i', 'color=c=black:s=1080x1920:r=25']);
-
   let watermarkIdx = -1;
   if (watermarkLogoPath && fs.existsSync(watermarkLogoPath)) {
     watermarkIdx = inputs.length;
     inputs.push(['-loop', '1', '-t', totalDuration.toFixed(2), '-i', watermarkLogoPath]);
   }
 
-  // Visual Transitions across the 4 story slides using xfade (ends cleanly on slide3 for seamless loop)
+  // Visual Transitions across the 4 story slides (starts immediately on slide0 at 0:00, no black intro)
   const off1 = eraSlideDuration.toFixed(2);
   const off2 = (eraSlideDuration * 2).toFixed(2);
   const off3 = (eraSlideDuration * 3).toFixed(2);
 
   filterComplex +=
-    `[${blackIntroIdx}:v][slide0]xfade=transition=circleopen:duration=${D_trans}:offset=0[x0];` +
-    `[x0][slide1]xfade=transition=smoothleft:duration=${D_trans}:offset=${off1}[x1];` +
+    `[slide0][slide1]xfade=transition=smoothleft:duration=${D_trans}:offset=${off1}[x1];` +
     `[x1][slide2]xfade=transition=smoothleft:duration=${D_trans}:offset=${off2}[x2];` +
     `[x2][slide3]xfade=transition=smoothleft:duration=${D_trans}:offset=${off3},setsar=1[vbase];`;
 
