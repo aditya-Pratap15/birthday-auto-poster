@@ -567,6 +567,7 @@ async function buildDailyQuizPayload(celebs, dateStr) {
       reel_path: "reels/quiz_03_" + slug3 + ".mp4",
       caption: cap3,
       hashtags: hash3,
+      quiz_metadata: c3.quiz_metadata || null,
       scheduled_publish_time: s3.timestamp,
       scheduled_time_utc: s3.iso,
       peak_window: "US Midday Reel Quiz (11:30 AM EDT / 9:00 PM IST)"
@@ -584,6 +585,7 @@ async function buildDailyQuizPayload(celebs, dateStr) {
       reel_path: "reels/quiz_04_" + slug4 + ".mp4",
       caption: cap4,
       hashtags: hash4,
+      quiz_metadata: c4.quiz_metadata || null,
       scheduled_publish_time: s4.timestamp,
       scheduled_time_utc: s4.iso,
       peak_window: "US Evening Quiz Reel (5:00 PM EDT / 2:30 AM IST +1)"
@@ -697,6 +699,8 @@ async function normalizePayload(raw) {
       reel_script: c.reel_script || '',
       reel_caption: c.reel_caption || '',
       animated_captions: Array.isArray(c.animated_captions) ? c.animated_captions : [],
+      story_metadata: c.story_metadata || null,
+      quiz_metadata: c.quiz_metadata || null,
       hashtags: c.hashtags || `#${celebName.replace(/\s+/g, '')} #BornToday #${dateStr}`,
       image_path: `collages/${cleanSlug}_Page_${idx + 1}_Tribute.jpg`,
       scheduled_publish_time: c.scheduled_publish_time || c.unix_timestamp || schedInfo.timestamp,

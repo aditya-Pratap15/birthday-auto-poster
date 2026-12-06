@@ -382,9 +382,10 @@ async function main() {
 
     // Adopt already-uploaded Short if found on channel
     if (!post.youtube_video_id && recentUploads.length > 0 && !isForce) {
+      const storyTitle = (post.story_metadata && post.story_metadata.title) || post.reel_title || '';
+      const blindPrefix = storyTitle.replace(/#shorts/gi, '').trim().toLowerCase().slice(0, 25);
       const match = recentUploads.find(item => {
         const title = ((item.snippet && item.snippet.title) || '').toLowerCase();
-        const blindPrefix = (post.reel_title || '').replace(/#shorts/gi, '').trim().toLowerCase().slice(0, 25);
         return title.includes(celebName.toLowerCase()) || (blindPrefix && title.includes(blindPrefix));
       });
       if (match && match.id && match.id.videoId) {
@@ -421,25 +422,43 @@ async function main() {
     const ytSchedTs = getHumanYouTubeScheduleTs(data.date, i * 2);
     const ytIstStr = new Date(ytSchedTs * 1000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
 
-    // Blind-storytelling title: use reel_title (no name/birthday spoilers) when available
-    let rawTitle = (post.reel_title || '').trim();
+    // Part 1: Story Metadata (intrigue-driven title + keyword-rich description + 3-5 focused hashtags)
+    const storyMeta = post.story_metadata || {};
+    let rawTitle = (storyMeta.title || post.reel_title || '').trim();
     if (!rawTitle) {
-      rawTitle = `The Untold Story Behind This Hollywood Legend! 🎬 #shorts`;
+      rawTitle = `The Wild True Story Behind This Hollywood Legend #shorts`;
     } else if (!/#shorts/i.test(rawTitle)) {
       rawTitle = `${rawTitle} #shorts`;
     }
     const title = rawTitle.slice(0, 95);
 
-    const debatePrompt = cleanCaptionBeats(post.comment || '');
-    const cleanedCaption = cleanCaptionBeats(post.reel_caption || post.caption || '');
-    const rawDescription =
-      (debatePrompt ? `💬 ${debatePrompt}\n\n` : '') +
-      `🎯 Guess the daily Hollywood birthday every morning — subscribe for tomorrow's quiz!\n\n` +
-      (cleanedCaption ? `${cleanedCaption}\n\n` : '') +
-      `#shorts #borntoday #celebritybirthdays #hollywood #cinema`;
+    const storyHashtagsArr = Array.isArray(storyMeta.hashtags)
+      ? storyMeta.hashtags.map(h => h.startsWith('#') ? h : `#${h}`)
+      : (typeof storyMeta.hashtags === 'string' && storyMeta.hashtags.trim()
+        ? storyMeta.hashtags.trim().split(/\s+/)
+        : ['#shorts', '#borntoday', `#${safeName.replace(/_/g, '')}`, '#hollywoodhistory', '#movietrivia']);
+    const storyHashtagLine = storyHashtagsArr.slice(0, 5).join(' ');
+
+    let rawDescription;
+    if (storyMeta.description && storyMeta.description.trim()) {
+      rawDescription = `${storyMeta.description.trim()}\n\n${storyHashtagLine}`;
+    } else {
+      const debatePrompt = cleanCaptionBeats(post.comment || '');
+      const cleanedCaption = cleanCaptionBeats(post.reel_caption || post.caption || '');
+      rawDescription =
+        (debatePrompt ? `💬 ${debatePrompt}\n\n` : '') +
+        (cleanedCaption ? `${cleanedCaption}\n\n` : '') +
+        `Subscribe to Born Today Hollywood for daily celebrity birthdays and untold cinema stories!\n\n` +
+        storyHashtagLine;
+    }
     const description = formatUnicodeBold(rawDescription);
 
-    const tags = ['shorts', 'borntoday', 'celebrity birthdays', 'hollywood', celebName, 'entertainment'];
+    const tags = Array.from(new Set([
+      ...storyHashtagsArr.map(h => h.replace(/^#/, '').toLowerCase()),
+      celebName,
+      'hollywood history',
+      'movie trivia'
+    ])).slice(0, 10);
 
     console.log(`[📤] Uploading YouTube Short for: ${celebName} (Scheduled: ${ytIstStr} IST)...`);
     const uploadRes = await uploadYouTubeShort(accessToken, reelPath, {
@@ -522,21 +541,42 @@ async function main() {
       const schedTs = getHumanYouTubeScheduleTs(data.date, qIdx * 2 + 1);
       const qIstStr = new Date(schedTs * 1000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
 
-      const title = (q.type === 'reel_quiz_type1'
-        ? `Can You Guess This Hollywood Star in 3 Clues? ⚡ #shorts`
-        : `Only 1% Know Which Star Turns ${q.age || ''} Today! 🔍 #shorts`).slice(0, 95);
-      const cleanedCaption = (q.caption || '')
-        .replace(/\*\*Beat\s*\d+\s*[:\-–—]?\*\*\s*[:\-–—]?\s*/gi, '')
-        .replace(/\*Beat\s*\d+\s*[:\-–—]?\*\s*[:\-–—]?\s*/gi, '')
-        .replace(/\bBeat\s*\d+\s*[:\-–—]?\s*/gi, '')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
-      const rawDescription = `💬 Did you guess it before the reveal? Drop your answer below!\n` +
-        `🎯 Guess the daily Hollywood birthday every morning — subscribe for tomorrow's quiz!\n\n` +
-        `${cleanedCaption}\n\n` +
-        `#shorts #quiz #celebrityquiz #trivia #borntoday #hollywood`;
+      // Part 2: Quiz Metadata (era/difficulty challenge title + trivia description + 3-5 focused hashtags)
+      const quizMeta = q.quiz_metadata || {};
+      let rawQuizTitle = (quizMeta.title || '').trim();
+      if (!rawQuizTitle) {
+        rawQuizTitle = q.type === 'reel_quiz_type1'
+          ? `Can You Guess This Hollywood Star in 5 Seconds? #shorts`
+          : `99% Fail This Classic Movie Star Quiz #shorts`;
+      } else if (!/#shorts/i.test(rawQuizTitle)) {
+        rawQuizTitle = `${rawQuizTitle} #shorts`;
+      }
+      const title = rawQuizTitle.slice(0, 95);
+
+      const quizHashtagsArr = Array.isArray(quizMeta.hashtags)
+        ? quizMeta.hashtags.map(h => h.startsWith('#') ? h : `#${h}`)
+        : (typeof quizMeta.hashtags === 'string' && quizMeta.hashtags.trim()
+          ? quizMeta.hashtags.trim().split(/\s+/)
+          : ['#shorts', '#movietrivia', '#celebrityquiz', '#cinematrivia', '#borntoday']);
+      const quizHashtagLine = quizHashtagsArr.slice(0, 5).join(' ');
+
+      let rawDescription;
+      if (quizMeta.description && quizMeta.description.trim()) {
+        rawDescription = `${quizMeta.description.trim()}\n\n${quizHashtagLine}`;
+      } else {
+        rawDescription =
+          `Can you guess which Hollywood star is celebrating their birthday today? Test your cinema knowledge in today's daily trivia challenge!\n\n` +
+          `Lock in your answer (A, B, C, or D) before the clock runs out! Did you get it right on the first try?\n` +
+          `Follow Born Today Hollywood for daily movie trivia and celebrity birthday quizzes.\n\n` +
+          quizHashtagLine;
+      }
       const description = formatUnicodeBold(rawDescription);
-      const tags = ['shorts', 'quiz', 'trivia', 'celebrity quiz', 'hollywood', 'entertainment', 'guess the star'];
+      const tags = Array.from(new Set([
+        ...quizHashtagsArr.map(h => h.replace(/^#/, '').toLowerCase()),
+        'movie trivia',
+        'celebrity quiz',
+        'cinema trivia'
+      ])).slice(0, 10);
 
       console.log(`[🎬] Uploading YouTube Quiz Short for: ${celebName} (${q.type}) (Scheduled: ${qIstStr} IST)...`);
       const uploadRes = await uploadYouTubeShort(accessToken, reelPath, {
