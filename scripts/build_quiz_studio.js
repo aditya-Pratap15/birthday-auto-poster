@@ -898,7 +898,7 @@ async function run() {
       <div class="correct-moved-badge">✓</div>
       <div class="correct-moved-text">Option ${q3Post.correct_option || 'A'}: ${q3TargetName}</div>
     </div>
-    <div class="red-caption-box">READ FULL STORY IN CAPTION 👇</div>
+    <div class="red-caption-box">FOLLOW FOR TOMORROW'S DAILY QUIZ! 🎬</div>
   </div>
   `}
 </body>
@@ -945,10 +945,6 @@ async function run() {
       await safeSetContent(pReel1, getReel1Html(null, null, 1.0, true));
       const r1SlideReveal = path.join(tempReelDir, 'r1_reveal.png');
       await pReel1.screenshot({ path: r1SlideReveal, type: 'png' });
-
-      await safeSetContent(pReel1, getOutroSlideHtml());
-      const r1SlideOutro = path.join(tempReelDir, 'r1_outro.png');
-      await pReel1.screenshot({ path: r1SlideOutro, type: 'png' });
       await pReel1.close();
 
       const r1VidInputs = [];
@@ -962,11 +958,10 @@ async function run() {
       for (let s = 1; s <= 5; s++) {
         r1VidInputs.push(`-loop 1 -t 1.00 -i "${path.join(tempReelDir, `r1_timer_${s}.png`)}"`);
       }
-      const r1RevealDur = (dur1Rev + 0.60).toFixed(2);
+      const r1RevealDur = (dur1Rev + 0.40).toFixed(2);
       r1VidInputs.push(`-loop 1 -t ${r1RevealDur} -i "${r1SlideReveal}"`);
-      r1VidInputs.push(`-loop 1 -t 1.40 -i "${r1SlideOutro}"`);
 
-      const numR1Slides = 6 + 5 + 1 + 1;
+      const numR1Slides = 6 + 5 + 1;
       let r1VConcat = '';
       let r1VConcatInputs = '';
       for (let k = 0; k < numR1Slides; k++) {
@@ -988,7 +983,7 @@ async function run() {
       const delayTick1 = (dur1Q * 1000).toFixed(0);
       const delayChime1 = ((dur1Q + 5) * 1000).toFixed(0);
       const delayRevVoice1 = ((dur1Q + 5.25) * 1000).toFixed(0);
-      const totalR1Dur = (dur1Q + 5 + parseFloat(r1RevealDur) + 1.40).toFixed(2);
+      const totalR1Dur = (dur1Q + 5 + parseFloat(r1RevealDur)).toFixed(2);
 
       const r1FilterComplex = r1VConcat +
         `[${aIdx_intro}:a]volume=1.8[v_intro];` +
@@ -1264,7 +1259,7 @@ async function run() {
       <img src="${r2WinnerUri}">
     </div>
     <div class="winner-name-card">Option ${r2CorrectOpt}: ${q4TargetName} ${q4Post.age ? `(Turns ${q4Post.age})` : ''}</div>
-    <div class="red-caption-box">READ FULL STORY IN CAPTION 👇</div>
+    <div class="red-caption-box">FOLLOW FOR TOMORROW'S DAILY QUIZ! 🎬</div>
   </div>
   `}
 </body>
@@ -1290,15 +1285,10 @@ async function run() {
       await pReel2.screenshot({ path: sPath, type: 'png' });
     }
 
-    // Render reveal slide
+    // Render reveal slide (no standalone outro card; ends cleanly for seamless loop)
     await safeSetContent(pReel2, getReel2Html(null, 1.0, true, null));
     const r2SlideReveal = path.join(tempReelDir, 'r2_reveal.png');
     await pReel2.screenshot({ path: r2SlideReveal, type: 'png' });
-
-    // Render outro slide
-    await safeSetContent(pReel2, getOutroSlideHtml());
-    const r2SlideOutro = path.join(tempReelDir, 'r2_outro.png');
-    await pReel2.screenshot({ path: r2SlideOutro, type: 'png' });
     await pReel2.close();
 
     // Assemble Reel 2 Video Inputs
@@ -1307,11 +1297,10 @@ async function run() {
     for (let s = 1; s <= 5; s++) {
       r2VidInputs.push(`-loop 1 -t 1.00 -i "${path.join(tempReelDir, `r2_timer_${s}.png`)}"`);
     }
-    const r2RevealDur = (dur2Rev + 0.60).toFixed(2);
+    const r2RevealDur = (dur2Rev + 0.40).toFixed(2);
     r2VidInputs.push(`-loop 1 -t ${r2RevealDur} -i "${r2SlideReveal}"`);
-    r2VidInputs.push(`-loop 1 -t 1.40 -i "${r2SlideOutro}"`);
 
-    const numR2Slides = 1 + 5 + 1 + 1;
+    const numR2Slides = 1 + 5 + 1;
     let r2VConcat = '';
     let r2VConcatInputs = '';
     for (let k = 0; k < numR2Slides; k++) {
@@ -1332,7 +1321,7 @@ async function run() {
     const delayTick2 = (dur2Q * 1000).toFixed(0);
     const delayChime2 = ((dur2Q + 5) * 1000).toFixed(0);
     const delayRevVoice2 = ((dur2Q + 5.25) * 1000).toFixed(0);
-    const totalR2Dur = (dur2Q + 5 + parseFloat(r2RevealDur) + 1.40).toFixed(2);
+    const totalR2Dur = (dur2Q + 5 + parseFloat(r2RevealDur)).toFixed(2);
 
     const r2FilterComplex = r2VConcat +
       `[${aIdx2_qVoice}:a]volume=1.8[v_q];` +

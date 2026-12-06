@@ -572,12 +572,12 @@ function createSubtitlesAss(boundaries, rawComment, fullNarration, voiceDuration
     });
   }
 
-  // Single Outro Screen: Text pops up smoothly at 0.25s and stays until the end of video (POSITION: Y=1160)
-  const outroTextStart = outroStartTime + 0.25;
-  const outroTextEnd = totalDuration + 2.0;
+  // Subtle in-story CTA banner during the last 2.2 seconds while narrator finishes speaking (no standalone end card)
+  const ctaStart = Math.max(0, voiceDuration - 2.20);
+  const ctaEnd = totalDuration;
   events.push(
-    `Dialogue: 0,${formatAssTime(outroTextStart)},${formatAssTime(outroTextEnd)},Default,,0,0,0,,` +
-    `{\\an5\\pos(540,1160)\\fscx0\\fscy0\\t(0,250,\\fscx100\\fscy100)\\fad(120,0)\\b1\\fsize50\\c${COLOR_YELLOW}}GUESS THE DAILY BIRTHDAY\\N\\N{\\b1\\fsize42\\c${COLOR_WHITE}}Follow for tomorrow's quiz! 🎬`
+    `Dialogue: 0,${formatAssTime(ctaStart)},${formatAssTime(ctaEnd)},Default,,0,0,0,,` +
+    `{\\an5\\pos(540,1460)\\fscx0\\fscy0\\t(0,220,\\fscx100\\fscy100)\\fad(120,80)\\b1\\fsize38\\c${COLOR_YELLOW}}Follow for daily birthdays & tomorrow's quiz! 🎬`
   );
 
   const assContent = `[Script Info]
@@ -1237,8 +1237,7 @@ async function buildReel(post, index = 1) {
   const voicePath = path.join(TEMP_DIR, `${safeName}_voice.mp3`);
   const finalVideoPath = path.join(REELS_DIR, `${safeName}_Reel.mp4`);
 
-  // 1. Ensure Styled Circular Logo & Watermark
-  const styledLogoPath = await ensureStyledLogo();
+  // 1. Ensure Watermark Logo (visible throughout entire Short; no standalone outro card)
   const watermarkLogoPath = await ensureWatermarkLogo();
 
   // 2. Synthesize Narration Voiceover with Smart Gender Detection
@@ -1252,10 +1251,10 @@ async function buildReel(post, index = 1) {
   const eraSlideDuration = slideshowContentDuration / numEraSlides;
   let framesPerSlide = Math.round(eraSlideDuration * 25);
 
-  // Short Outro Screen (1.10s total) to preserve seamless re-watch loop:
-  const OUTRO_DURATION = 1.10;
+  // Zero standalone outro screen: cut immediately after final story beat for seamless re-watch loop
+  const OUTRO_DURATION = 0;
   const outroStartTime = slideshowContentDuration;
-  const totalDuration = slideshowContentDuration + OUTRO_DURATION;
+  const totalDuration = slideshowContentDuration;
 
   console.log(`    ⏱️ Timing Sync:`);
   console.log(`       - 4 Milestone Slides x ${eraSlideDuration.toFixed(2)}s (${framesPerSlide} frames) = ${slideshowContentDuration.toFixed(2)}s`);
@@ -1338,7 +1337,6 @@ async function buildReel(post, index = 1) {
   const D_trans = 0.40; // 0.40s visual crossfade transition overlap between consecutive slides
   const slideInDur = eraSlideDuration + D_trans;
   framesPerSlide = Math.round(slideInDur * 25);
-  const outroInDur = OUTRO_DURATION + D_trans;
 
   const inputs = [];
   let filterComplex = '';
@@ -1506,25 +1504,7 @@ async function buildReel(post, index = 1) {
     }
   }
 
-  // Single Outro Screen Inputs (Luxury Gold Particle Background)
-  const outroBgIdx = inputs.length;
-  const outroLogoIdx = inputs.length + 1;
-
-  const outroBgPath = path.join(ROOT_DIR, 'backgrounds', 'outro_background.png');
-  if (fs.existsSync(outroBgPath)) {
-    inputs.push(['-loop', '1', '-t', outroInDur.toFixed(2), '-i', outroBgPath]);
-    filterComplex += `[${outroBgIdx}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[outro_bg];` +
-      `[${outroLogoIdx}:v]scale=eval=frame:w='max(2, 350*(1-pow(1-min(1, max(0, (t-0.25)/0.40)), 3)))':h='max(2, 350*(1-pow(1-min(1, max(0, (t-0.25)/0.40)), 3)))'[logo_pop];` +
-      `[outro_bg][logo_pop]overlay=(W-w)/2:(H-h)/2-140:enable='gte(t, 0.25)',setsar=1[slide_outro];`;
-  } else {
-    inputs.push(['-f', 'lavfi', '-t', outroInDur.toFixed(2), '-i', 'color=c=black:s=1080x1920:r=25']);
-    filterComplex += `[${outroLogoIdx}:v]scale=eval=frame:w='max(2, 350*(1-pow(1-min(1, max(0, (t-0.25)/0.40)), 3)))':h='max(2, 350*(1-pow(1-min(1, max(0, (t-0.25)/0.40)), 3)))'[logo_pop];` +
-      `[${outroBgIdx}:v][logo_pop]overlay=(W-w)/2:(H-h)/2-140:enable='gte(t, 0.25)',setsar=1[slide_outro];`;
-  }
-
-  inputs.push(['-loop', '1', '-t', outroInDur.toFixed(2), '-i', styledLogoPath]);
-
-  // Black lead-in input for the opening entrance transition
+  // Black lead-in input for the opening entrance transition (no standalone outro card)
   const blackIntroIdx = inputs.length;
   inputs.push(['-f', 'lavfi', '-t', D_trans.toFixed(2), '-i', 'color=c=black:s=1080x1920:r=25']);
 
@@ -1534,21 +1514,16 @@ async function buildReel(post, index = 1) {
     inputs.push(['-loop', '1', '-t', totalDuration.toFixed(2), '-i', watermarkLogoPath]);
   }
 
-  // Visual Transitions from start to end using xfade:
-  // - Opening Entrance: Cinematic 'circleopen' spotlight iris revealing the first image
-  // - Milestone Slides: Fluid 'smoothleft' push crossfades
-  // - Outro Screen: Luxury 'fade' dissolve into the gold particle explosion
+  // Visual Transitions across the 4 story slides using xfade (ends cleanly on slide3 for seamless loop)
   const off1 = eraSlideDuration.toFixed(2);
   const off2 = (eraSlideDuration * 2).toFixed(2);
   const off3 = (eraSlideDuration * 3).toFixed(2);
-  const off4 = (eraSlideDuration * 4).toFixed(2);
 
   filterComplex +=
     `[${blackIntroIdx}:v][slide0]xfade=transition=circleopen:duration=${D_trans}:offset=0[x0];` +
     `[x0][slide1]xfade=transition=smoothleft:duration=${D_trans}:offset=${off1}[x1];` +
     `[x1][slide2]xfade=transition=smoothleft:duration=${D_trans}:offset=${off2}[x2];` +
-    `[x2][slide3]xfade=transition=smoothleft:duration=${D_trans}:offset=${off3}[x3];` +
-    `[x3][slide_outro]xfade=transition=fade:duration=${D_trans}:offset=${off4},setsar=1[vbase];`;
+    `[x2][slide3]xfade=transition=smoothleft:duration=${D_trans}:offset=${off3},setsar=1[vbase];`;
 
   const escapedAss = localAssPath.replace(/\\/g, '/').replace(/:/g, '\\:');
   if (watermarkIdx !== -1) {
@@ -1582,8 +1557,6 @@ async function buildReel(post, index = 1) {
   inputs.push(['-i', sfxWhooshPath]);
   const sfxCameoPopIdx = inputs.length;
   inputs.push(['-i', sfxCameoPopPath]);
-  const sfxChimeIdx = inputs.length;
-  inputs.push(['-i', sfxChimePath]);
 
   // SFX Timing Offsets: Synced to Every Image Transition & Event
   const t_hook_ms = 0;
@@ -1592,9 +1565,8 @@ async function buildReel(post, index = 1) {
   const t_trans2_ms = Math.round(eraSlideDuration * 2 * 1000);
   const t_cameo_ms = Math.round((eraSlideDuration * 2 + 0.45) * 1000);
   const t_trans3_ms = Math.round(eraSlideDuration * 3 * 1000);
-  const t_outro_ms = Math.round(eraSlideDuration * 4 * 1000);
 
-  console.log(`    🔊 SFX Design: Scratch at 0.0s | Celeb Pop at ${(t_celeb_ms / 1000).toFixed(2)}s | Whoosh 1 at ${(t_trans1_ms / 1000).toFixed(2)}s | Whoosh 2 at ${(t_trans2_ms / 1000).toFixed(2)}s | Cameo Pop at ${(t_cameo_ms / 1000).toFixed(2)}s | Whoosh 3 at ${(t_trans3_ms / 1000).toFixed(2)}s | Outro Chime at ${(t_outro_ms / 1000).toFixed(2)}s`);
+  console.log(`    🔊 SFX Design: Scratch at 0.0s | Celeb Pop at ${(t_celeb_ms / 1000).toFixed(2)}s | Whoosh 1 at ${(t_trans1_ms / 1000).toFixed(2)}s | Whoosh 2 at ${(t_trans2_ms / 1000).toFixed(2)}s | Cameo Pop at ${(t_cameo_ms / 1000).toFixed(2)}s | Whoosh 3 at ${(t_trans3_ms / 1000).toFixed(2)}s`);
 
   // Audio Filters:
   // - Voiceover boosted: volume=1.30 (commanding, crystal-clear, steady presence)
@@ -1603,10 +1575,10 @@ async function buildReel(post, index = 1) {
   // - Other SFX decreased by 20%: volume=0.46-0.50 (subtle, crisp accents)
   // - amix: normalize=0:dropout_transition=0 (prevents volume dip in beginning/middle and sudden jump at end)
   // - alimiter: prevents digital clipping peaks across all combined tracks
-  // - Smooth 0.7s fade out at video end
-  const fadeOutStart = Math.max(0, totalDuration - 0.7).toFixed(2);
+  // - Ultra-short 0.12s fade out at video end to preserve seamless loop
+  const fadeOutStart = Math.max(0, totalDuration - 0.12).toFixed(2);
   filterComplex +=
-    `[${voiceInputIndex}:a]volume=1.30,apad=pad_dur=${OUTRO_DURATION + 1}[v_boosted];` +
+    `[${voiceInputIndex}:a]volume=1.30,apad=pad_dur=0.5[v_boosted];` +
     `[${bgmInputIndex}:a]volume=0.14[b_gentle];` +
     `[${sfxWhooshIdx}:a]asplit=3[w1][w2][w3];` +
     `[${sfxCameoPopIdx}:a]asplit=2[pop_celeb_raw][pop_cameo_raw];` +
@@ -1616,9 +1588,8 @@ async function buildReel(post, index = 1) {
     `[w2]adelay=${t_trans2_ms}|${t_trans2_ms},volume=0.30[sfx_w2];` +
     `[pop_cameo_raw]adelay=${t_cameo_ms}|${t_cameo_ms},volume=0.50[sfx_cameo];` +
     `[w3]adelay=${t_trans3_ms}|${t_trans3_ms},volume=0.30[sfx_w3];` +
-    `[${sfxChimeIdx}:a]adelay=${t_outro_ms}|${t_outro_ms},volume=0.46[sfx_chime];` +
-    `[v_boosted][b_gentle][sfx_hook][sfx_celeb][sfx_w1][sfx_w2][sfx_cameo][sfx_w3][sfx_chime]amix=inputs=9:duration=first:dropout_transition=0:normalize=0[amixed];` +
-    `[amixed]alimiter=limit=0.95:attack=5:release=50,afade=t=out:st=${fadeOutStart}:d=0.7[aout]`;
+    `[v_boosted][b_gentle][sfx_hook][sfx_celeb][sfx_w1][sfx_w2][sfx_cameo][sfx_w3]amix=inputs=8:duration=first:dropout_transition=0:normalize=0[amixed];` +
+    `[amixed]alimiter=limit=0.95:attack=5:release=50,afade=t=out:st=${fadeOutStart}:d=0.12[aout]`;
 
   const flatInputs = inputs.flat();
   const ffmpegArgs = [
