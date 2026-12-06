@@ -471,47 +471,85 @@ function createSubtitlesAss(boundaries, rawComment, fullNarration, voiceDuration
       }))
       .filter(c => c.text.length > 0);
 
+    const normWord = s => String(s || '').toUpperCase().replace(/[^A-Z0-9']/g, '');
     const totalCapWords = parsedChunks.reduce((acc, c) => acc + c.text.split(/\s+/).filter(Boolean).length, 0);
     const hasBoundaries = boundaries && boundaries.length > 3;
     const bList = hasBoundaries ? boundaries.map(b => ({
       start: b.start !== undefined ? b.start : (b.offset || 0) / 10000000,
-      end: b.end !== undefined ? b.end : ((b.offset || 0) + (b.duration || 0)) / 10000000
+      end: b.end !== undefined ? b.end : ((b.offset || 0) + (b.duration || 0)) / 10000000,
+      norm: normWord(b.text)
     })) : [];
 
-    let wordCursor = 0;
+    // Pass 1: Lock each chunk onto exact spoken word timestamps (never drifting if word counts differ)
+    const timedChunks = [];
+    let bCursor = 0;
+    let capWordCursor = 0;
+
     for (let c = 0; c < parsedChunks.length; c++) {
       const cap = parsedChunks[c];
       const capWords = cap.text.split(/\s+/).filter(Boolean);
       const wc = Math.max(1, capWords.length);
 
-      let chunkStart, chunkEnd;
-      if (hasBoundaries && totalCapWords > 0) {
-        const startIdx = Math.min(bList.length - 1, Math.floor((wordCursor / totalCapWords) * bList.length));
-        const endIdx = Math.min(bList.length - 1, Math.max(startIdx, Math.floor(((wordCursor + wc) / totalCapWords) * bList.length) - 1));
-        chunkStart = bList[startIdx].start;
-        chunkEnd = (c === parsedChunks.length - 1)
-          ? Math.min(voiceDuration + 0.1, bList[bList.length - 1].end + 0.2)
-          : Math.max(bList[endIdx].end + 0.04, chunkStart + 0.25);
+      let rawStart, rawEnd;
+      if (hasBoundaries && bList.length > 0) {
+        let matchedStartIdx = -1;
+        let matchedEndIdx = -1;
+
+        for (let wi = 0; wi < capWords.length; wi++) {
+          const target = normWord(capWords[wi]);
+          if (!target) continue;
+          const searchLimit = Math.min(bList.length, bCursor + 6);
+          for (let bi = bCursor; bi < searchLimit; bi++) {
+            if (bList[bi].norm === target || (target.length >= 3 && bList[bi].norm.startsWith(target.slice(0, 3)))) {
+              if (matchedStartIdx === -1) matchedStartIdx = bi;
+              matchedEndIdx = bi;
+              bCursor = bi + 1;
+              break;
+            }
+          }
+        }
+
+        if (matchedStartIdx === -1) {
+          // Proportional fallback if words were paraphrased
+          matchedStartIdx = Math.min(bList.length - 1, Math.floor((capWordCursor / Math.max(1, totalCapWords)) * bList.length));
+          matchedEndIdx = Math.min(bList.length - 1, Math.max(matchedStartIdx, Math.floor(((capWordCursor + wc) / Math.max(1, totalCapWords)) * bList.length) - 1));
+          bCursor = Math.max(bCursor, matchedEndIdx + 1);
+        }
+
+        rawStart = bList[matchedStartIdx].start;
+        rawEnd = bList[matchedEndIdx].end;
       } else {
         const wordDur = voiceDuration / Math.max(1, totalCapWords);
-        chunkStart = wordCursor * wordDur;
-        chunkEnd = Math.min(voiceDuration + 0.1, (wordCursor + wc) * wordDur);
+        rawStart = capWordCursor * wordDur;
+        rawEnd = (capWordCursor + wc) * wordDur;
       }
-      wordCursor += wc;
-      if (chunkEnd <= chunkStart) chunkEnd = chunkStart + 0.25;
 
-      const styledWords = capWords.map(w => {
-        const norm = w.replace(/[^A-Z0-9']/g, '');
-        if (norm && cap.powerWords.has(norm)) {
-          return `{\\c${cap.highlightAss}\\b1}${w}{\\c${COLOR_WHITE}}`;
+      capWordCursor += wc;
+      timedChunks.push({ cap, capWords, rawStart, rawEnd });
+    }
+
+    // Pass 2: Lead by 60ms for instant visual sync and clamp ends strictly before next chunk
+    for (let c = 0; c < timedChunks.length; c++) {
+      const item = timedChunks[c];
+      const chunkStart = Math.max(0, item.rawStart - 0.06);
+      let chunkEnd = (c + 1 < timedChunks.length)
+        ? Math.min(Math.max(item.rawEnd + 0.02, chunkStart + 0.18), Math.max(chunkStart + 0.15, timedChunks[c + 1].rawStart - 0.07))
+        : Math.min(voiceDuration + 0.12, Math.max(item.rawEnd + 0.15, chunkStart + 0.25));
+
+      if (chunkEnd <= chunkStart) chunkEnd = chunkStart + 0.18;
+
+      const styledWords = item.capWords.map(w => {
+        const norm = normWord(w);
+        if (norm && item.cap.powerWords.has(norm)) {
+          return `{\\c${item.cap.highlightAss}\\b1}${w}{\\c${COLOR_WHITE}}`;
         }
         return `{\\c${COLOR_WHITE}}${w}`;
       }).join(' ');
 
-      // Center-middle placement with snappy pop-in scale animation
+      // Center-middle placement with instant 45ms pop-in (zero fade-in lag)
       events.push(
         `Dialogue: 0,${formatAssTime(chunkStart)},${formatAssTime(chunkEnd)},Default,,0,0,0,,` +
-        `{\\an5\\pos(540,980)\\fs82\\b1\\fscx85\\fscy85\\t(0,85,\\fscx106\\fscy106)\\t(85,150,\\fscx100\\fscy100)\\fad(50,30)}${styledWords}`
+        `{\\an5\\pos(540,980)\\fs82\\b1\\fscx92\\fscy92\\t(0,45,\\fscx100\\fscy100)\\fad(0,15)}${styledWords}`
       );
     }
   } else if (boundaries && boundaries.length > 5) {
