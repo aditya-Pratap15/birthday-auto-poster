@@ -750,7 +750,8 @@
       "reel_path": "reels/Ellen_Burstyn_Reel.mp4",
       "youtube_video_id": "bZe6M1f0hSA",
       "youtube_url": "https://www.youtube.com/shorts/bZe6M1f0hSA",
-      "fb_reel_scheduled_time": 1796683200
+      "fb_reel_scheduled_time": 1796683200,
+      "fb_comment_id": "122127253629506930_2120754612210654"
     }
   ],
   "quiz_posts": [
@@ -824,7 +825,8 @@
       "scheduled_time_utc": "2026-12-07T19:30:00.000Z",
       "peak_window": "US Afternoon Trivia (3:30 PM EDT / 1:00 AM IST +1)",
       "fb_post_id": "122127253869506930",
-      "fb_post_url": "https://www.facebook.com/1345901645276194/posts/122127253869506930"
+      "fb_post_url": "https://www.facebook.com/1345901645276194/posts/122127253869506930",
+      "ig_post_id": "18652598278063677"
     },
     {
       "id": "2026-12-07_quiz_03_C__Thomas_Howell",
