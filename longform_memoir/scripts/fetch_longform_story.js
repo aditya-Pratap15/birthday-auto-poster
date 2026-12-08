@@ -43,8 +43,20 @@ function httpsGetText(url, maxRedirects = 6) {
   });
 }
 
+function sanitizeNarrationText(text) {
+  return String(text || '')
+    // Strip Markdown bold/italic/code/headings while keeping the inner words intact
+    .replace(/\*{1,3}([^*\r\n]+)\*{1,3}/g, '$1')
+    .replace(/_{1,3}([^_\r\n]+)_{1,3}/g, '$1')
+    .replace(/`([^`\r\n]+)`/g, '$1')
+    .replace(/^\s*#{1,6}\s+/gm, '')
+    .replace(/[*_`#]/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+}
+
 function splitScriptIntoChapters(scriptText, targetWordsPerChapter = 800) {
-  const paragraphs = String(scriptText || '')
+  const paragraphs = sanitizeNarrationText(scriptText)
     .split(/\r?\n\s*\r?\n|\r?\n/)
     .map(p => p.trim())
     .filter(Boolean);
@@ -104,7 +116,9 @@ function normalizeStory(raw) {
   const tags = raw.tags || (Array.isArray(yt.hashtags) ? yt.hashtags.map(h => h.replace(/^#/, '')) : ['classic hollywood', 'biography', 'documentary']);
   const disclaimer = raw.disclaimer || `A dramatized first-person biographical tribute inspired by the life and career of ${celebName}.`;
 
-  let chapters = Array.isArray(raw.chapters) && raw.chapters.length > 0 ? raw.chapters : null;
+  let chapters = Array.isArray(raw.chapters) && raw.chapters.length > 0
+    ? raw.chapters.map(ch => ({ ...ch, narration_text: sanitizeNarrationText(ch.narration_text || ch.text || '') }))
+    : null;
   if (!chapters && raw.story_script) {
     if (Array.isArray(raw.story_script)) {
       chapters = raw.story_script;

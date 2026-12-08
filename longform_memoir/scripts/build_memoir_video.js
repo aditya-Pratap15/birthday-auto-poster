@@ -66,11 +66,17 @@ function selectCalmBgm() {
 }
 
 function synthesizeCalmNarration(text, gender, outMp3) {
+  const cleanText = String(text || '')
+    .replace(/\*{1,3}([^*\r\n]+)\*{1,3}/g, '$1')
+    .replace(/_{1,3}([^_\r\n]+)_{1,3}/g, '$1')
+    .replace(/`([^`\r\n]+)`/g, '$1')
+    .replace(/^\s*#{1,6}\s+/gm, '')
+    .replace(/[*_`#]/g, '');
   const voice = (gender || 'male').toLowerCase() === 'female' ? 'af_bella' : 'am_michael';
   const rawMp3 = outMp3.replace(/\.mp3$/i, '_raw.mp3');
   const wordsJson = outMp3.replace(/\.mp3$/i, '.json');
   const textFile = outMp3.replace(/\.mp3$/i, '_text.txt');
-  fs.writeFileSync(textFile, text, 'utf8');
+  fs.writeFileSync(textFile, cleanText, 'utf8');
 
   const cmd = `uv run --with kokoro --with faster-whisper --with soundfile --with numpy python "${KOKORO_SCRIPT}" "${textFile}" "${voice}" "${rawMp3}" "${wordsJson}"`;
   execSync(cmd, { stdio: 'inherit', maxBuffer: 50 * 1024 * 1024 });
