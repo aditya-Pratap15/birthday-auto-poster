@@ -299,8 +299,8 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, isDeceased,
     position: absolute;
     right: 6px;
     bottom: 0;
-    width: 465px;
-    height: 165px;
+    width: 475px;
+    height: 195px;
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -309,26 +309,45 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, isDeceased,
     pointer-events: none;
   }
   .memorial-candle {
-    height: 152px;
+    height: 184px;
     width: auto;
     object-fit: contain;
     filter: drop-shadow(0 0 12px rgba(255, 190, 90, 0.55)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.75));
     z-index: 2;
   }
   .memorial-candle.left {
-    margin-right: -18px;
+    margin-right: -14px;
   }
   .memorial-candle.right {
-    margin-left: -18px;
+    margin-left: -14px;
     transform: scaleX(-1);
   }
+  .memorial-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    z-index: 1;
+  }
+  .rip-text {
+    font-family: 'Rubik', Arial, sans-serif;
+    font-weight: 800;
+    font-size: 38px;
+    line-height: 1;
+    letter-spacing: 2px;
+    color: #9CA3AF;
+    -webkit-text-stroke: 6px #FFFFFF;
+    paint-order: stroke fill;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75));
+  }
   .memorial-flowers {
-    width: 295px;
+    width: 245px;
     height: auto;
-    max-height: 132px;
+    max-height: 108px;
+    margin-bottom: -6px;
     object-fit: contain;
     filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.78));
-    z-index: 1;
   }
   .actor-img {
     max-width: 100%;
@@ -369,7 +388,10 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, isDeceased,
   ${isDeceased && candleUri && flowersUri ? `
   <div class="memorial-tribute">
     <img class="memorial-candle left" src="${candleUri}" />
-    <img class="memorial-flowers" src="${flowersUri}" />
+    <div class="memorial-center">
+      <div class="rip-text">R.I.P</div>
+      <img class="memorial-flowers" src="${flowersUri}" />
+    </div>
     <img class="memorial-candle right" src="${candleUri}" />
   </div>` : ''}
 </body>
