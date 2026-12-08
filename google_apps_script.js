@@ -75,6 +75,31 @@ function doGet(e) {
     var folder = DriveApp.getFolderById(TARGET_FOLDER_ID);
 
     // ---------------------------------------------------------
+    // 0B. List Reusable B-Roll Clips from 'Nature_BRoll_Bank' Subfolder
+    // ---------------------------------------------------------
+    if (e && e.parameter && e.parameter.action === 'list_broll') {
+      var brollFolder = getOrCreateBrollFolder(folder);
+      var bFiles = brollFolder.getFiles();
+      var clipList = [];
+      while (bFiles.hasNext()) {
+        var bf = bFiles.next();
+        if (bf.getName().toLowerCase().endsWith('.mp4')) {
+          clipList.push({
+            id: bf.getId(),
+            name: bf.getName(),
+            size: bf.getSize(),
+            downloadUrl: "https://drive.google.com/uc?export=download&id=" + bf.getId()
+          });
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+        folderId: brollFolder.getId(),
+        files: clipList
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // ---------------------------------------------------------
     // 1. Direct File ID Download (Base64)
     // ---------------------------------------------------------
     if (e && e.parameter && e.parameter.fileId) {
@@ -234,6 +259,50 @@ function doGet(e) {
       success: false,
       error: err.toString()
     })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getOrCreateBrollFolder(parentFolder) {
+  parentFolder = parentFolder || DriveApp.getFolderById(TARGET_FOLDER_ID);
+  var subIter = parentFolder.getFoldersByName("Nature_BRoll_Bank");
+  if (subIter.hasNext()) return subIter.next();
+  return parentFolder.createFolder("Nature_BRoll_Bank");
+}
+
+function doPost(e) {
+  try {
+    var body = JSON.parse(e.postData.contents || "{}");
+    if (body.action === "upload_broll" && body.fileName && body.base64) {
+      var parentFolder = DriveApp.getFolderById(TARGET_FOLDER_ID);
+      var brollFolder = getOrCreateBrollFolder(parentFolder);
+
+      // Avoid duplicate upload if file already exists
+      var existing = brollFolder.getFilesByName(body.fileName);
+      if (existing.hasNext()) {
+        var ef = existing.next();
+        return ContentService.createTextOutput(JSON.stringify({
+          success: true,
+          alreadyExists: true,
+          id: ef.getId(),
+          downloadUrl: "https://drive.google.com/uc?export=download&id=" + ef.getId()
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+
+      var bytes = Utilities.base64Decode(body.base64);
+      var blob = Utilities.newBlob(bytes, "video/mp4", body.fileName);
+      var created = brollFolder.createFile(blob);
+      created.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+        id: created.getId(),
+        name: created.getName(),
+        downloadUrl: "https://drive.google.com/uc?export=download&id=" + created.getId()
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ success: false, error: "Unsupported action" })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ success: false, error: err.toString() })).setMimeType(ContentService.MimeType.JSON);
   }
 }
 

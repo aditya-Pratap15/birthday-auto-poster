@@ -1,0 +1,108 @@
+name: Long-Form Memoir Video (Manual 6th Slot)
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_file_id:
+        description: 'Google Drive File ID of celebrity_longform_story_YYYY-MM-DD.json'
+        required: false
+        default: '1n6KsPJH67KvH5MV3huFV3XtS25u3WOaK'
+        type: string
+      upload_to_youtube:
+        description: 'Upload and schedule video + Option C thumbnail to YouTube (USA peak hours)'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  longform-memoir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup Python Runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Setup uv (Fast Python Package & Tool Runner)
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Cache AI Models & Dependencies (Kokoro, Whisper, rembg)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.u2net
+            ~/.cache/huggingface
+            ~/.cache/uv
+            ~/.cache/pip
+          key: ai-models-v2-${{ runner.os }}
+          restore-keys: |
+            ai-models-v2-${{ runner.os }}
+
+      - name: Install System Dependencies (FFmpeg, Espeak-NG & Chromium libs)
+        timeout-minutes: 5
+        run: |
+          sudo apt-get update -o Acquire::http::Timeout="20" -o Acquire::Retries="3" || true
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ffmpeg espeak-ng libespeak-ng-dev fonts-liberation fonts-dejavu-core \
+            libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 \
+            libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ffmpeg espeak-ng libespeak-ng-dev fonts-liberation fonts-dejavu-core \
+            libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 \
+            libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 || true
+
+      - name: Install Node Dependencies
+        run: npm install
+
+      - name: Fetch Long-Form Story JSON & Prepare Cutout
+        env:
+          DRIVE_FILE_ID: ${{ github.event.inputs.drive_file_id || '1n6KsPJH67KvH5MV3huFV3XtS25u3WOaK' }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY || '09ad47354cf2588cd01875ba6e225d07' }}
+          PHONEMIZER_ESPEAK_LIBRARY: /usr/lib/x86_64-linux-gnu/libespeak-ng.so.1
+        run: node longform_memoir/scripts/fetch_longform_story.js "$DRIVE_FILE_ID"
+
+      - name: Fetch Nature Stock B-Roll (Pixabay + Drive Bank)
+        env:
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+        run: node longform_memoir/scripts/fetch_stock_broll.js longform_memoir/temp_build/active_story.json
+
+      - name: Build 1080p Long-Form Memoir Video
+        env:
+          PHONEMIZER_ESPEAK_LIBRARY: /usr/lib/x86_64-linux-gnu/libespeak-ng.so.1
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY || '09ad47354cf2588cd01875ba6e225d07' }}
+        run: node longform_memoir/scripts/build_memoir_video.js longform_memoir/temp_build/active_story.json
+
+      - name: Generate Option C Primary + A/B Thumbnails
+        run: node longform_memoir/scripts/build_memoir_thumbnails.js longform_memoir/temp_build/active_story.json longform_memoir/temp_build/actor_cutout.png
+
+      - name: Upload Long-Form Memoir + Option C Thumbnail to YouTube (USA Peak Hours)
+        if: ${{ github.event.inputs.upload_to_youtube != 'false' }}
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: node longform_memoir/scripts/upload_memoir_youtube.js longform_memoir/temp_build/active_story.json
+
+      - name: Upload Generated Thumbnails Artifact (Option C + A/B)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: longform-memoir-thumbnails
+          path: longform_memoir/output/*.jpg
+          retention-days: 14

@@ -1,0 +1,32 @@
+{
+  "celebrity_name": "Clint Eastwood",
+  "gender": "male",
+  "birth_year": 1930,
+  "title": "I Was Fired for Having an Adam's Apple That Stuck Out Too Far — My Untold Life Story",
+  "thumbnail_hook": "FIRED FOR MY\nADAM'S APPLE",
+  "thumbnail_subtext": "Universal dropped me at 25. Then I rewrote Hollywood.",
+  "description": "A first-person biographical tribute inspired by the life and career of Clint Eastwood.\n\nFrom struggling in small bit parts and being dropped by Universal Studios, to sleeping on couches and rewriting the rules of Western cinema in Italy and Hollywood — sit back and listen to the quiet, unforgettable journey.\n\nSubscribe to Born Today Hollywood for nightly classic Hollywood stories.",
+  "tags": [
+    "classic hollywood",
+    "clint eastwood",
+    "hollywood biography",
+    "old hollywood stories",
+    "life story",
+    "documentary"
+  ],
+  "disclaimer": "A dramatized first-person biographical tribute inspired by the life and career of Clint Eastwood.",
+  "chapters": [
+    {
+      "title": "Chapter 1: Before the Spotlight",
+      "mood": "reflective",
+      "stock_queries": ["misty forest morning", "vintage highway road", "quiet coastal ocean"],
+      "narration_text": "People look at the poster and think it happened overnight. They see the squint, the poncho, the quiet voice, and they assume Hollywood rolled out a red carpet the day I walked into town. The truth is much quieter, and a lot less glamorous. I grew up moving from town to town across California during the Depression, watching my father chase work wherever he could find it. You learn early on not to get too attached to any one porch. You learn how to watch people, how to listen more than you talk, and how to keep moving when the work dries up."
+    },
+    {
+      "title": "Chapter 2: The Rejection Letter",
+      "mood": "calm",
+      "stock_queries": ["rain on window night", "empty theater stage", "sunset clouds slow"],
+      "narration_text": "In the mid-fifties, Universal signed me to a seventy-five-dollar-a-week contract and then promptly forgot what to do with me. An executive actually told me my Adam's apple stuck out too far, that I talked too slow, and that I ought to go back to digging swimming pools. Hearing that at twenty-five stings, even if you pretend it doesn't. Most guys packed their bags and went home. I stayed, dug pools during the day to pay rent, and waited for one script nobody else wanted."
+    }
+  ]
+}

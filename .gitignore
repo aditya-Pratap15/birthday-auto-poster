@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 .DS_Store
 Thumbs.db
 *.log
@@ -17,3 +17,9 @@ Multi_Platform_Expansion_And_Automation_Master_Guide.md
 *rule*.md
 
 test_quiz_output/
+
+# Long-Form Documentary Studio (Local Testing Only - Do Not Push)
+longform_studio/
+longform_memoir/.env
+longform_memoir/output/
+longform_memoir/temp_build/
