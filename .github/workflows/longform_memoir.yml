@@ -76,14 +76,10 @@ jobs:
           PHONEMIZER_ESPEAK_LIBRARY: /usr/lib/x86_64-linux-gnu/libespeak-ng.so.1
         run: node longform_memoir/scripts/fetch_longform_story.js "$DRIVE_FILE_ID"
 
-      - name: Fetch Nature Stock B-Roll (Pixabay + Drive Bank)
+      - name: Build 1080p Long-Form Memoir Video (with Nature Stock B-Roll & 4-Track BGM Loop)
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-        run: node longform_memoir/scripts/fetch_stock_broll.js longform_memoir/temp_build/active_story.json
-
-      - name: Build 1080p Long-Form Memoir Video
-        env:
           PHONEMIZER_ESPEAK_LIBRARY: /usr/lib/x86_64-linux-gnu/libespeak-ng.so.1
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY || '09ad47354cf2588cd01875ba6e225d07' }}
         run: node longform_memoir/scripts/build_memoir_video.js longform_memoir/temp_build/active_story.json

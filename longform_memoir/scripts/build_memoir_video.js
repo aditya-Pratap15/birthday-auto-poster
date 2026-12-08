@@ -30,6 +30,25 @@ function getAudioDuration(filePath) {
 }
 
 function selectCalmBgm() {
+  const customBgmDir = path.join(MEMOIR_DIR, 'assets', 'bgm');
+  if (fs.existsSync(customBgmDir)) {
+    const customTracks = fs.readdirSync(customBgmDir)
+      .filter(f => f.toLowerCase().endsWith('.mp3'))
+      .sort()
+      .map(f => path.join(customBgmDir, f));
+    if (customTracks.length > 0) {
+      if (customTracks.length === 1) return customTracks[0];
+      const mergedBgm = path.join(TEMP_DIR, 'memoir_bgm_loop.mp3');
+      if (fs.existsSync(mergedBgm)) return mergedBgm;
+      fs.mkdirSync(TEMP_DIR, { recursive: true });
+      const inputs = customTracks.map(t => `-i "${t}"`).join(' ');
+      const filter = customTracks.map((_, i) => `[${i}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a${i}]`).join(';')
+        + ';' + customTracks.map((_, i) => `[a${i}]`).join('') + `concat=n=${customTracks.length}:v=0:a=1[outa]`;
+      console.log(`🎵 Building seamless 4-track BGM loop (${customTracks.length} tracks)...`);
+      execSync(`ffmpeg -y -loglevel error ${inputs} -filter_complex "${filter}" -map "[outa]" -c:a libmp3lame -b:a 128k "${mergedBgm}"`, { stdio: 'inherit' });
+      return mergedBgm;
+    }
+  }
   const musicDir = path.join(REPO_DIR, 'music');
   const fallback = path.join(REPO_DIR, 'background_music.mp3');
   if (!fs.existsSync(musicDir)) return fallback;
@@ -320,8 +339,8 @@ async function ensureFireGlitterLoop(browser, outMovPath) {
 
 async function ensureActorCutoutCard(browser, celebName, outPngPath) {
   if (fs.existsSync(outPngPath)) return outPngPath;
-  const actorRaw = path.join(TEMP_DIR, 'actor_raw.jpg');
-  const actorCutout = path.join(TEMP_DIR, 'actor_cutout.png');
+  const actorRaw = path.join(TEMP_DIR, 'video_actor_raw.jpg');
+  const actorCutout = path.join(TEMP_DIR, 'video_actor_cutout.png');
   let gotActor = false;
 
   for (let attempt = 1; attempt <= 3 && !gotActor; attempt++) {
