@@ -54,11 +54,17 @@ jobs:
             ai-models-v2-${{ runner.os }}
 
       - name: Install System Dependencies (FFmpeg & Espeak-NG)
-        timeout-minutes: 10
+        timeout-minutes: 5
         run: |
+          sudo sed -i 's|http://azure\.archive\.ubuntu\.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
           sudo apt-get update -o Acquire::http::Timeout="20" -o Acquire::Retries="3" || true
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ffmpeg espeak-ng libespeak-ng-dev fonts-liberation fonts-dejavu-core || true
+          PKGS="espeak-ng libespeak-ng-dev fonts-liberation fonts-dejavu-core"
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            PKGS="ffmpeg $PKGS"
+          else
+            echo "✅ Pre-installed FFmpeg found: $(ffmpeg -version | head -n 1)"
+          fi
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $PKGS || true
 
       - name: Install Node Dependencies
         run: npm install
