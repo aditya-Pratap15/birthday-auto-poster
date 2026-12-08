@@ -102,7 +102,41 @@ function synthesizeCalmNarration(text, gender, outMp3) {
 }
 
 function buildSubtitlePhrases(boundaries, narrationText, duration) {
-  const phrases = [];
+  const cleanNarration = String(narrationText || '')
+    .replace(/\*{1,3}([^*\r\n]+)\*{1,3}/g, '$1')
+    .replace(/_{1,3}([^_\r\n]+)_{1,3}/g, '$1')
+    .replace(/`([^`\r\n]+)`/g, '$1')
+    .replace(/[*_`#]/g, '')
+    .trim();
+
+  const buildProportional = (text, startOffset, spanDur) => {
+    const out = [];
+    const words = text.split(/\s+/).filter(Boolean);
+    const chunks = [];
+    let idx = 0;
+    while (idx < words.length) {
+      const grp = [];
+      let len = 0;
+      while (idx < words.length && grp.length < 10 && len < 62) {
+        grp.push(words[idx]);
+        len += words[idx].length + 1;
+        const isEnd = /[.!?]$/.test(words[idx]);
+        idx++;
+        if (isEnd && grp.length >= 4) break;
+      }
+      if (grp.length) chunks.push(grp.join(' '));
+    }
+    const totalChars = chunks.reduce((a, s) => a + s.length, 0) || 1;
+    let cur = startOffset;
+    for (const s of chunks) {
+      const dur = (s.length / totalChars) * spanDur;
+      out.push({ start: cur, end: cur + dur, text: s });
+      cur += dur;
+    }
+    return out;
+  };
+
+  let phrases = [];
   if (boundaries && boundaries.length > 3) {
     let i = 0;
     while (i < boundaries.length) {
@@ -116,21 +150,30 @@ function buildSubtitlePhrases(boundaries, narrationText, duration) {
         if (isEnd && group.length >= 4) break;
       }
       if (group.length === 0) continue;
-      const start = group[0].start;
-      const nextStart = (i < boundaries.length) ? boundaries[i].start : duration;
-      const end = Math.min(nextStart - 0.02, Math.max(start + 0.5, group[group.length - 1].end + 0.35));
-      phrases.push({ start, end, text: group.map(w => w.text.trim()).join(' ') });
+      const start = Math.max(0, group[0].start);
+      const nextStart = (i < boundaries.length) ? Math.max(start + 0.25, boundaries[i].start) : duration;
+      const rawEnd = Math.max(start + 0.35, group[group.length - 1].end + 0.35);
+      const end = Math.min(nextStart - 0.02, rawEnd);
+      const finalEnd = Math.max(start + 0.18, end);
+      phrases.push({ start, end: finalEnd, text: group.map(w => w.text.trim()).join(' ') });
+    }
+
+    // Safety check: if Whisper dropped a large chunk (any gap > 5s or < 65% coverage), backfill cleanly from narrationText
+    let maxGap = phrases.length > 0 ? phrases[0].start : duration;
+    let covered = 0;
+    for (let k = 0; k < phrases.length; k++) {
+      covered += Math.max(0, phrases[k].end - phrases[k].start);
+      const gapAfter = (k + 1 < phrases.length) ? (phrases[k + 1].start - phrases[k].end) : (duration - phrases[k].end);
+      if (gapAfter > maxGap) maxGap = gapAfter;
+    }
+    if (maxGap > 5.0 || covered < duration * 0.55) {
+      console.warn(`    ⚠️ Whisper gap detected (maxGap=${maxGap.toFixed(1)}s, covered=${covered.toFixed(1)}s/${duration.toFixed(1)}s) — using proportional caption fallback for complete coverage.`);
+      phrases = buildProportional(cleanNarration, 0, duration);
     }
   } else {
-    const sentences = narrationText.match(/[^.!?]+[.!?]+/g) || [narrationText];
-    const totalChars = sentences.reduce((a, s) => a + s.length, 0) || 1;
-    let cur = 0;
-    for (const s of sentences) {
-      const dur = (s.length / totalChars) * duration;
-      phrases.push({ start: cur, end: cur + dur, text: s.trim() });
-      cur += dur;
-    }
+    phrases = buildProportional(cleanNarration, 0, duration);
   }
+
   return phrases;
 }
 
@@ -480,7 +523,8 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
     '-filter_complex',
     `[0:v][6:v]overlay=0:0:shortest=1[v_glit];` +
     `[v_glit][7:v]overlay=1180:50:shortest=1[v_act];` +
-    `[v_act][1:v]overlay=0:740:shortest=1[v_subs];` +
+    `[1:v]fps=30[subs_v];` +
+    `[v_act][subs_v]overlay=0:740:eof_action=pass[v_subs];` +
     `[v_subs][4:v]overlay=0:0:enable='not(${enableExpr})'[v_idle];` +
     `[v_idle][5:v]overlay=0:0:shortest=1:enable='${enableExpr}',format=yuv420p[vout];` +
     `[2:a]volume=1.25,apad=pad_dur=1.5[v];` +
