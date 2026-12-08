@@ -53,18 +53,12 @@ jobs:
           restore-keys: |
             ai-models-v2-${{ runner.os }}
 
-      - name: Install System Dependencies (FFmpeg, Espeak-NG & Chromium libs)
-        timeout-minutes: 5
+      - name: Install System Dependencies (FFmpeg & Espeak-NG)
+        timeout-minutes: 10
         run: |
           sudo apt-get update -o Acquire::http::Timeout="20" -o Acquire::Retries="3" || true
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ffmpeg espeak-ng libespeak-ng-dev fonts-liberation fonts-dejavu-core \
-            libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 \
-            libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ffmpeg espeak-ng libespeak-ng-dev fonts-liberation fonts-dejavu-core \
-            libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 \
-            libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 || true
+            ffmpeg espeak-ng libespeak-ng-dev fonts-liberation fonts-dejavu-core || true
 
       - name: Install Node Dependencies
         run: npm install
