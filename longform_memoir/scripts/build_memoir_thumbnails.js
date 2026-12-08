@@ -280,8 +280,8 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, panelLines,
   }
   .pointer-arrow {
     position: absolute;
-    width: 118px;
-    height: 74px;
+    width: 150px;
+    height: 112px;
     z-index: 6;
     pointer-events: none;
     filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
@@ -290,7 +290,7 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, panelLines,
     width: 100%;
     height: 100%;
     object-fit: contain;
-    transform: scaleX(-1);
+    transform: scale(-1, -1) rotate(-48deg);
     display: block;
   }
   .actor-img {
@@ -540,14 +540,12 @@ async function generateThumbnails(story, options = {}) {
           const lastLine = lines[lines.length - 1];
           if (arrow && lastLine) {
             const hl = lastLine.querySelector('.brush-hl') || lastLine;
-            const rects = hl.getClientRects();
-            const targetRect = rects[rects.length - 1] || hl.getBoundingClientRect();
             const fullRect = hl.getBoundingClientRect();
-            // If wrapped (2+ lines), tuck cleanly into the open pocket beside the last line without touching the line above
-            const arrowLeft = rects.length > 1 ? Math.round(targetRect.right + 16) : Math.round(fullRect.right + 8);
-            const arrowTop = rects.length > 1 ? Math.round(targetRect.top - 1) : Math.round(targetRect.top - 22);
-            arrow.style.left = `${Math.min(640, arrowLeft)}px`;
-            arrow.style.top = `${Math.min(516, arrowTop)}px`;
+            // Position in the open pocket to the right of the last red box, pointing left into it
+            const arrowLeft = Math.min(615, Math.round(fullRect.right + 14));
+            const arrowTop = Math.min(476, Math.round(fullRect.top + 12));
+            arrow.style.left = `${arrowLeft}px`;
+            arrow.style.top = `${arrowTop}px`;
           }
         });
       }
