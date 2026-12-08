@@ -15,6 +15,8 @@ const MEMOIR_DIR = path.resolve(__dirname, '..');
 const OUTPUT_DIR = path.join(MEMOIR_DIR, 'output');
 const THUMB_BGS_DIR = path.join(MEMOIR_DIR, 'assets', 'thumbnail_bgs');
 const RED_ARROW_PATH = path.join(MEMOIR_DIR, 'assets', 'red_arrow.png');
+const MEMORIAL_CANDLE_PATH = path.join(MEMOIR_DIR, 'assets', 'memorial_candle.png');
+const MEMORIAL_FLOWERS_PATH = path.join(MEMOIR_DIR, 'assets', 'memorial_flowers.png');
 
 function pickRandomBackgroundPath() {
   if (!fs.existsSync(THUMB_BGS_DIR)) return null;
@@ -126,7 +128,7 @@ function deriveOptionCPanel(story) {
   };
 }
 
-function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, panelLines, bottomBanner }) {
+function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, isDeceased, candleUri, flowersUri, panelLines, bottomBanner }) {
   const palette = softPalette || pickRandomSoftPalette();
   const lines = (panelLines && panelLines.length ? panelLines : DEFAULT_PANEL_LINES).slice(0, 6);
   const banner = bottomBanner || DEFAULT_BOTTOM_BANNER;
@@ -293,6 +295,41 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, panelLines,
     transform: scale(-1, -1) rotate(-48deg);
     display: block;
   }
+  .memorial-tribute {
+    position: absolute;
+    right: 6px;
+    bottom: 0;
+    width: 465px;
+    height: 165px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .memorial-candle {
+    height: 152px;
+    width: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 0 12px rgba(255, 190, 90, 0.55)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.75));
+    z-index: 2;
+  }
+  .memorial-candle.left {
+    margin-right: -18px;
+  }
+  .memorial-candle.right {
+    margin-left: -18px;
+    transform: scaleX(-1);
+  }
+  .memorial-flowers {
+    width: 295px;
+    height: auto;
+    max-height: 132px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.78));
+    z-index: 1;
+  }
   .actor-img {
     max-width: 100%;
     max-height: 100%;
@@ -329,6 +366,12 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, panelLines,
   <div class="actor-stage">
     ${cutoutUri ? `<img class="actor-img" src="${cutoutUri}" />` : ''}
   </div>
+  ${isDeceased && candleUri && flowersUri ? `
+  <div class="memorial-tribute">
+    <img class="memorial-candle left" src="${candleUri}" />
+    <img class="memorial-flowers" src="${flowersUri}" />
+    <img class="memorial-candle right" src="${candleUri}" />
+  </div>` : ''}
 </body>
 </html>`;
 }
@@ -447,6 +490,10 @@ async function generateThumbnails(story, options = {}) {
   if (pickedBgPath) console.log(`🌿 Thumbnail Background: ${path.basename(pickedBgPath)}`);
   const bgUri = fileToDataUri(pickedBgPath);
   const arrowUri = fileToDataUri(RED_ARROW_PATH);
+  const candleUri = fileToDataUri(MEMORIAL_CANDLE_PATH);
+  const flowersUri = fileToDataUri(MEMORIAL_FLOWERS_PATH);
+  const isDeceased = story.is_alive === false || Boolean(story.death_date) || /deceased|late|passed|died|rip/i.test(String(story.life_status || ''));
+  if (isDeceased) console.log('🕯️ Deceased tribute mode: adding bottom candles & flowers');
   const rawCutoutUri = fileToDataUri(options.cutoutPath || story.actor_cutout);
   const softPalette = pickRandomSoftPalette(options.paletteIndex);
 
@@ -502,7 +549,7 @@ async function generateThumbnails(story, options = {}) {
       {
         key: 'option_c',
         filename: `${safeName}_${dateStr}_Option_C_Primary.jpg`,
-        html: buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, panelLines: optionCPanel.lines, bottomBanner: optionCPanel.banner })
+        html: buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, isDeceased, candleUri, flowersUri, panelLines: optionCPanel.lines, bottomBanner: optionCPanel.banner })
       },
       {
         key: 'option_a',
