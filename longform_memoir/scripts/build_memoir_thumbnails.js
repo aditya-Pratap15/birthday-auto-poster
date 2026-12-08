@@ -543,7 +543,7 @@ async function generateThumbnails(story, options = {}) {
             const fullRect = hl.getBoundingClientRect();
             // Position in the open pocket to the right of the last red box, pointing left into it
             const arrowLeft = Math.min(615, Math.round(fullRect.right + 14));
-            const arrowTop = Math.min(476, Math.round(fullRect.top + 12));
+            const arrowTop = Math.min(464, Math.round(fullRect.top + 2));
             arrow.style.left = `${arrowLeft}px`;
             arrow.style.top = `${arrowTop}px`;
           }
