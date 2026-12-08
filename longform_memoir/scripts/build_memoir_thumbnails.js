@@ -297,14 +297,13 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, isDeceased,
   }
   .memorial-tribute {
     position: absolute;
-    right: 6px;
+    right: 4px;
     bottom: 0;
-    width: 475px;
+    width: 500px;
     height: 195px;
     display: flex;
     align-items: flex-end;
-    justify-content: center;
-    gap: 0;
+    justify-content: space-between;
     z-index: 6;
     pointer-events: none;
   }
@@ -313,41 +312,66 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, isDeceased,
     width: auto;
     object-fit: contain;
     filter: drop-shadow(0 0 12px rgba(255, 190, 90, 0.55)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.75));
-    z-index: 2;
-  }
-  .memorial-candle.left {
-    margin-right: -14px;
+    z-index: 3;
   }
   .memorial-candle.right {
-    margin-left: -14px;
     transform: scaleX(-1);
   }
-  .memorial-center {
+  .memorial-flowers-wrap {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 410px;
+    height: 135px;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 2px;
+    align-items: flex-end;
+    justify-content: center;
     z-index: 1;
   }
-  .rip-text {
-    font-family: 'Rubik', Arial, sans-serif;
-    font-weight: 800;
-    font-size: 38px;
-    line-height: 1;
-    letter-spacing: 2px;
-    color: #9CA3AF;
-    -webkit-text-stroke: 6px #FFFFFF;
-    paint-order: stroke fill;
-    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75));
-  }
-  .memorial-flowers {
+  .memorial-flowers-back {
+    position: absolute;
+    bottom: -6px;
     width: 245px;
     height: auto;
-    max-height: 108px;
-    margin-bottom: -6px;
+    max-height: 112px;
     object-fit: contain;
     filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.78));
+    z-index: 1;
+  }
+  .memorial-flowers-back.left {
+    left: 10px;
+    transform: scaleX(-1);
+  }
+  .memorial-flowers-back.right {
+    right: 10px;
+  }
+  .memorial-flowers-front {
+    position: relative;
+    bottom: -8px;
+    width: 260px;
+    height: auto;
+    max-height: 118px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.78));
+    z-index: 2;
+  }
+  .rip-text {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    font-family: 'Rubik', Arial, sans-serif;
+    font-weight: 800;
+    font-size: 58px;
+    line-height: 1;
+    letter-spacing: 3px;
+    color: #DC2626;
+    -webkit-text-stroke: 8px #FACC15;
+    paint-order: stroke fill;
+    filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.85));
+    z-index: 4;
+    white-space: nowrap;
   }
   .actor-img {
     max-width: 100%;
@@ -387,11 +411,13 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, isDeceased,
   </div>
   ${isDeceased && candleUri && flowersUri ? `
   <div class="memorial-tribute">
-    <img class="memorial-candle left" src="${candleUri}" />
-    <div class="memorial-center">
-      <div class="rip-text">R.I.P</div>
-      <img class="memorial-flowers" src="${flowersUri}" />
+    <div class="memorial-flowers-wrap">
+      <img class="memorial-flowers-back left" src="${flowersUri}" />
+      <img class="memorial-flowers-back right" src="${flowersUri}" />
+      <img class="memorial-flowers-front" src="${flowersUri}" />
     </div>
+    <img class="memorial-candle left" src="${candleUri}" />
+    <div class="rip-text">R.I.P</div>
     <img class="memorial-candle right" src="${candleUri}" />
   </div>` : ''}
 </body>
