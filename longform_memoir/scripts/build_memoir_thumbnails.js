@@ -14,6 +14,7 @@ const puppeteer = require('puppeteer');
 const MEMOIR_DIR = path.resolve(__dirname, '..');
 const OUTPUT_DIR = path.join(MEMOIR_DIR, 'output');
 const THUMB_BGS_DIR = path.join(MEMOIR_DIR, 'assets', 'thumbnail_bgs');
+const RED_ARROW_PATH = path.join(MEMOIR_DIR, 'assets', 'red_arrow.png');
 
 function pickRandomBackgroundPath() {
   if (!fs.existsSync(THUMB_BGS_DIR)) return null;
@@ -125,7 +126,7 @@ function deriveOptionCPanel(story) {
   };
 }
 
-function buildOptionCHtml({ cutoutUri, softPalette, bgUri, panelLines, bottomBanner }) {
+function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, panelLines, bottomBanner }) {
   const palette = softPalette || pickRandomSoftPalette();
   const lines = (panelLines && panelLines.length ? panelLines : DEFAULT_PANEL_LINES).slice(0, 6);
   const banner = bottomBanner || DEFAULT_BOTTOM_BANNER;
@@ -279,17 +280,18 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, panelLines, bottomBan
   }
   .pointer-arrow {
     position: absolute;
-    width: 155px;
-    height: 72px;
+    width: 118px;
+    height: 74px;
     z-index: 6;
     pointer-events: none;
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
   }
-  .pointer-arrow svg {
+  .pointer-arrow img {
     width: 100%;
     height: 100%;
+    object-fit: contain;
     transform: scaleX(-1);
-    overflow: visible;
+    display: block;
   }
   .actor-img {
     max-width: 100%;
@@ -323,12 +325,7 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, panelLines, bottomBan
     </svg>
     <div class="true-story-text">- TRUE STORY -</div>
   </div>
-  <div class="pointer-arrow" id="pointer-arrow">
-    <svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg">
-      <path d="M 80 100 C 180 20, 340 30, 450 140 L 490 110 L 520 260 L 380 300 L 350 220 C 280 130, 180 110, 80 100 Z"
-            fill="#FF0000" stroke="white" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
-    </svg>
-  </div>
+  ${arrowUri ? `<div class="pointer-arrow" id="pointer-arrow"><img src="${arrowUri}" /></div>` : ''}
   <div class="actor-stage">
     ${cutoutUri ? `<img class="actor-img" src="${cutoutUri}" />` : ''}
   </div>
@@ -449,6 +446,7 @@ async function generateThumbnails(story, options = {}) {
   const pickedBgPath = pickRandomBackgroundPath() || options.bgPath || story.longform_thumbnail_bg;
   if (pickedBgPath) console.log(`🌿 Thumbnail Background: ${path.basename(pickedBgPath)}`);
   const bgUri = fileToDataUri(pickedBgPath);
+  const arrowUri = fileToDataUri(RED_ARROW_PATH);
   const rawCutoutUri = fileToDataUri(options.cutoutPath || story.actor_cutout);
   const softPalette = pickRandomSoftPalette(options.paletteIndex);
 
@@ -504,7 +502,7 @@ async function generateThumbnails(story, options = {}) {
       {
         key: 'option_c',
         filename: `${safeName}_${dateStr}_Option_C_Primary.jpg`,
-        html: buildOptionCHtml({ cutoutUri, softPalette, bgUri, panelLines: optionCPanel.lines, bottomBanner: optionCPanel.banner })
+        html: buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, panelLines: optionCPanel.lines, bottomBanner: optionCPanel.banner })
       },
       {
         key: 'option_a',
@@ -546,10 +544,10 @@ async function generateThumbnails(story, options = {}) {
             const targetRect = rects[rects.length - 1] || hl.getBoundingClientRect();
             const fullRect = hl.getBoundingClientRect();
             // If wrapped (2+ lines), tuck cleanly into the open pocket beside the last line without touching the line above
-            const arrowLeft = rects.length > 1 ? Math.round(targetRect.right + 18) : Math.round(fullRect.right + 8);
-            const arrowTop = rects.length > 1 ? Math.round(targetRect.top + 5) : Math.round(targetRect.top - 22);
-            arrow.style.left = `${Math.min(620, arrowLeft)}px`;
-            arrow.style.top = `${Math.min(515, arrowTop)}px`;
+            const arrowLeft = rects.length > 1 ? Math.round(targetRect.right + 16) : Math.round(fullRect.right + 8);
+            const arrowTop = rects.length > 1 ? Math.round(targetRect.top - 1) : Math.round(targetRect.top - 22);
+            arrow.style.left = `${Math.min(640, arrowLeft)}px`;
+            arrow.style.top = `${Math.min(516, arrowTop)}px`;
           }
         });
       }
