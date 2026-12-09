@@ -100,6 +100,39 @@ function doGet(e) {
     }
 
     // ---------------------------------------------------------
+    // 0C. Fetch Long-Form Story JSON by Date (or newest)
+    // ---------------------------------------------------------
+    if (e && e.parameter && e.parameter.action === 'get_longform_story') {
+      var targetDate = e.parameter.date || Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
+      var exactName = "celebrity_longform_story_" + targetDate + ".json";
+      var lfIter = folder.getFilesByName(exactName);
+      var lfFile = lfIter.hasNext() ? lfIter.next() : null;
+      if (!lfFile) {
+        var allFiles = folder.getFiles();
+        var newestTime = 0;
+        while (allFiles.hasNext()) {
+          var cand = allFiles.next();
+          if (/^celebrity_longform_story_.*\.json$/i.test(cand.getName())) {
+            var t = cand.getLastUpdated().getTime();
+            if (t > newestTime) { newestTime = t; lfFile = cand; }
+          }
+        }
+      }
+      if (!lfFile) {
+        return ContentService.createTextOutput(JSON.stringify({
+          success: false,
+          error: "No celebrity_longform_story JSON found for " + targetDate
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+        id: lfFile.getId(),
+        name: lfFile.getName(),
+        base64: Utilities.base64Encode(lfFile.getBlob().getBytes())
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // ---------------------------------------------------------
     // 1. Direct File ID Download (Base64)
     // ---------------------------------------------------------
     if (e && e.parameter && e.parameter.fileId) {

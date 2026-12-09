@@ -214,6 +214,19 @@ async function main() {
         console.warn(`⚠️ Direct Drive download failed: ${e2.message}`);
       }
     }
+  } else {
+    const todayIst = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    console.log(`📥 Auto-fetching today's long-form story (${todayIst}) via Apps Script...`);
+    try {
+      const respText = await httpsGetText(`${appsScriptUrl}?action=get_longform_story&date=${encodeURIComponent(todayIst)}`);
+      const parsed = JSON.parse(respText);
+      if (parsed && parsed.success && parsed.base64) {
+        rawStory = JSON.parse(Buffer.from(parsed.base64, 'base64').toString('utf8'));
+        console.log(`✅ Auto-loaded from Drive: ${parsed.name}`);
+      }
+    } catch (err) {
+      console.warn(`⚠️ Auto-fetch failed: ${err.message}`);
+    }
   }
 
   if (!rawStory) {
