@@ -638,11 +638,10 @@ async function generateThumbnails(story, options = {}) {
           const lastLine = lines[lines.length - 1];
           if (arrow && lastLine) {
             const hl = lastLine.querySelector('.brush-hl') || lastLine;
-            const rects = hl.getClientRects();
-            const lastRect = rects[rects.length - 1] || hl.getBoundingClientRect();
-            // Always sit cleanly to the right of the last red box line without touching it or colliding with the cutout
-            const arrowLeft = Math.min(645, Math.round(lastRect.right + 14));
-            const arrowTop = Math.min(482, Math.round(lastRect.top + 4));
+            const fullRect = hl.getBoundingClientRect();
+            // Always sit cleanly outside the right edge of the overall last red box, centered vertically on it
+            const arrowLeft = Math.min(645, Math.round(fullRect.right + 14));
+            const arrowTop = Math.min(476, Math.round(fullRect.top + (fullRect.height / 2) - 56));
             arrow.style.left = `${arrowLeft}px`;
             arrow.style.top = `${arrowTop}px`;
           }
