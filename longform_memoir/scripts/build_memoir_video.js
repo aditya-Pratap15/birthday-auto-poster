@@ -19,6 +19,7 @@ const OUTPUT_DIR = path.join(MEMOIR_DIR, 'output');
 const TEMP_DIR = path.join(MEMOIR_DIR, 'temp_build');
 const KOKORO_SCRIPT = path.join(REPO_DIR, 'scripts', 'kokoro_tts_generator.py');
 const REMBG_SCRIPT = path.join(REPO_DIR, 'scripts', 'remove_background.py');
+const SUBSCRIBE_BELL_MP4 = path.join(MEMOIR_DIR, 'assets', 'subscribe_bell.mp4');
 const TMDB_API_KEY = '09ad47354cf2588cd01875ba6e225d07';
 
 if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
@@ -486,7 +487,7 @@ async function ensureActorCutoutCard(browser, celebName, outPngPath) {
   return outPngPath;
 }
 
-async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, glitterMov, actorCardPng, usedIds) {
+async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, glitterMov, actorCardPng, usedIds, isLastChapter = false, subState = { count: 0 }) {
   console.log(`\n📖 [Chapter ${idx + 1}] ${chapter.title}`);
   const chVoice = path.join(TEMP_DIR, `ch_${idx}_voice.mp3`);
   const chBrollConcat = path.join(TEMP_DIR, `ch_${idx}_broll_list.txt`);
@@ -513,6 +514,29 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
   const { subsAvi, subDir } = await renderRoundedSubtitleTrack(browser, phrases, chapterDur, TEMP_DIR, idx);
 
   const enableExpr = buildSpeechEnableExpr(boundaries, voiceDur);
+
+  // Detect up to 3 Subscribe/Like/Bell triggers: 0.8s before "subscribe" is spoken, plus closing minute on last chapter
+  const subTriggers = [];
+  if (fs.existsSync(SUBSCRIBE_BELL_MP4) && subState.count < 3) {
+    for (const b of boundaries) {
+      if (subState.count >= 3) break;
+      if (/\bsubscrib/i.test(b.text || '')) {
+        const t0 = Math.max(0, (b.start || 0) - 0.8);
+        if (subTriggers.length === 0 || t0 - subTriggers[subTriggers.length - 1] > 30) {
+          subTriggers.push(t0);
+          subState.count++;
+        }
+      }
+    }
+    if (isLastChapter && subState.count < 3) {
+      const endT0 = Math.max(0, chapterDur - 18);
+      if (subTriggers.length === 0 || Math.abs(endT0 - subTriggers[subTriggers.length - 1]) > 30) {
+        subTriggers.push(endT0);
+        subState.count++;
+      }
+    }
+  }
+
   const args = [
     '-y', '-loglevel', 'warning',
     '-f', 'concat', '-safe', '0', '-i', chBrollConcat,
@@ -522,23 +546,43 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
     '-loop', '1', '-t', chapterDur.toFixed(2), '-i', eqAssets.idlePngPath,
     '-stream_loop', '-1', '-i', eqAssets.outMovPath,
     '-stream_loop', '-1', '-i', glitterMov,
-    '-loop', '1', '-t', chapterDur.toFixed(2), '-i', actorCardPng,
-    '-filter_complex',
+    '-loop', '1', '-t', chapterDur.toFixed(2), '-i', actorCardPng
+  ];
+  for (const t0 of subTriggers) {
+    args.push('-itsoffset', t0.toFixed(2), '-i', SUBSCRIBE_BELL_MP4);
+  }
+
+  let filterComplex =
     `[0:v]eq=brightness=-0.05:contrast=1.03,vignette=PI/5[bg_v];` +
     `[bg_v][6:v]overlay=0:0:shortest=1[v_glit];` +
     `[v_glit][7:v]overlay=1180:50:shortest=1[v_act];` +
     `[v_act][1:v]overlay=0:740:eof_action=pass[v_subs];` +
     `[v_subs][4:v]overlay=0:0:enable='not(${enableExpr})'[v_idle];` +
-    `[v_idle][5:v]overlay=0:0:shortest=1:enable='${enableExpr}',format=yuv420p[vout];` +
+    `[v_idle][5:v]overlay=0:0:shortest=1:enable='${enableExpr}'[v_eq];`;
+
+  let lastV = '[v_eq]';
+  subTriggers.forEach((t0, sIdx) => {
+    const inIdx = 8 + sIdx;
+    const outLabel = sIdx === subTriggers.length - 1 ? '[v_sub_done]' : `[v_sub_${sIdx}]`;
+    filterComplex += `[${inIdx}:v]colorkey=0x00FF00:0.28:0.10,scale=720:-1,format=rgba[sub_k_${sIdx}];`;
+    filterComplex += `${lastV}[sub_k_${sIdx}]overlay=40:(H-h)/2:enable='between(t,${t0.toFixed(2)},${(t0 + 6.02).toFixed(2)})':eof_action=pass${outLabel};`;
+    lastV = outLabel;
+  });
+
+  filterComplex +=
+    `${lastV}format=yuv420p[vout];` +
     `[2:a]volume=1.25,apad=pad_dur=1.5[v];` +
     `[3:a]volume=0.09[b];` +
-    `[v][b]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,afade=t=out:st=${Math.max(0, chapterDur - 0.6).toFixed(2)}:d=0.6[aout]`,
+    `[v][b]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,afade=t=out:st=${Math.max(0, chapterDur - 0.6).toFixed(2)}:d=0.6[aout]`;
+
+  args.push(
+    '-filter_complex', filterComplex,
     '-map', '[vout]', '-map', '[aout]',
     '-t', chapterDur.toFixed(2),
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22',
     '-c:a', 'aac', '-b:a', '192k',
     chOut
-  ];
+  );
 
   const res = spawnSync('ffmpeg', args, { stdio: 'pipe', maxBuffer: 100 * 1024 * 1024 });
   if (res.status !== 0) {
@@ -585,8 +629,9 @@ async function main() {
     eqAssets = await ensureWaveformAssets(browser, path.join(TEMP_DIR, 'eq_idle.png'), path.join(TEMP_DIR, 'eq_loop.mov'));
     glitterMov = await ensureFireGlitterLoop(browser, path.join(TEMP_DIR, 'glitter_loop.mov'));
     actorCardPng = await ensureActorCutoutCard(browser, celebName, path.join(TEMP_DIR, `${safeName}_actor_card.png`));
+    const subState = { count: 0 };
     for (let i = 0; i < chapters.length; i++) {
-      const chMp4 = await buildChapter(browser, chapters[i], i, story.gender || 'male', bgmPath, eqAssets, glitterMov, actorCardPng, usedIds);
+      const chMp4 = await buildChapter(browser, chapters[i], i, story.gender || 'male', bgmPath, eqAssets, glitterMov, actorCardPng, usedIds, i === chapters.length - 1, subState);
       chapterMp4s.push(chMp4);
     }
   } finally {
