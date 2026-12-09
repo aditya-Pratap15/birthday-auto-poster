@@ -126,12 +126,29 @@ async function fetchFromPixabay(query, apiKey, usedIds) {
 }
 
 /**
- * Normalize a raw stock clip to 1920x1080, 25fps, yuv420p, and 15% slower speed (0.85x -> setpts=1.17647*PTS)
+ * Normalize a raw stock clip to 1920x1080, 25fps, yuv420p, dreamy 0.60x slow-motion (setpts=1.6667*PTS),
+ * and apply a gentle Ken Burns motion effect (0: zoom in, 1: zoom out, 2: pan right, 3: pan left).
  */
-function normalizeSlowMotionClip(rawPath, outPath) {
+function normalizeSlowMotionClip(rawPath, outPath, motionIdx = 0) {
+  const mode = motionIdx % 4;
+  let motionFilter = '';
+  if (mode === 0) {
+    // Slow zoom in
+    motionFilter = `scale=w='1920+192*min(t/15,1)':h='1080+108*min(t/15,1)':eval=frame,crop=1920:1080`;
+  } else if (mode === 1) {
+    // Slow zoom out
+    motionFilter = `scale=w='2112-192*min(t/15,1)':h='1188-108*min(t/15,1)':eval=frame,crop=1920:1080`;
+  } else if (mode === 2) {
+    // Slow pan right
+    motionFilter = `scale=2112:1188:force_original_aspect_ratio=increase,crop=2112:1188,crop=1920:1080:'192*min(t/15,1)':54`;
+  } else {
+    // Slow pan left
+    motionFilter = `scale=2112:1188:force_original_aspect_ratio=increase,crop=2112:1188,crop=1920:1080:'192*(1-min(t/15,1))':54`;
+  }
+
   const cmd =
     `ffmpeg -y -loglevel error -i "${rawPath}" ` +
-    `-vf "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setpts=1.17647*PTS,fps=25,format=yuv420p" ` +
+    `-vf "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setpts=1.6667*PTS,${motionFilter},fps=25,format=yuv420p" ` +
     `-an -c:v libx264 -preset veryfast -crf 22 "${outPath}"`;
   execSync(cmd, { stdio: 'pipe', maxBuffer: 50 * 1024 * 1024 });
 }
@@ -209,7 +226,7 @@ async function prepareChapterBroll(queries, targetDurationSec, tempDir, chapterI
         const normPath = path.join(tempDir, `ch${chapterIdx}_norm_${clipCounter}.mp4`);
         try {
           await downloadFile(item.url, rawPath);
-          normalizeSlowMotionClip(rawPath, normPath);
+          normalizeSlowMotionClip(rawPath, normPath, clipCounter);
           const durStr = execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${normPath}"`).toString().trim();
           const dur = parseFloat(durStr) || 0;
           if (dur > 2) {
