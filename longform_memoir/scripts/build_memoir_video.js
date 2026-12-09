@@ -581,7 +581,7 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
   filterComplex +=
     `${lastV}format=yuv420p[vout];` +
     `[2:a]volume=1.25,apad=pad_dur=1.5[v];` +
-    `[3:a]volume=0.09[b];` +
+    `[3:a]volume=0.076[b];` +
     subAudioFilters +
     `${audioMixInputs}amix=inputs=${2 + subTriggers.length}:duration=first:dropout_transition=0:normalize=0,afade=t=out:st=${Math.max(0, chapterDur - 0.6).toFixed(2)}:d=0.6[aout]`;
 
