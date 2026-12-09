@@ -524,7 +524,8 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
     '-stream_loop', '-1', '-i', glitterMov,
     '-loop', '1', '-t', chapterDur.toFixed(2), '-i', actorCardPng,
     '-filter_complex',
-    `[0:v][6:v]overlay=0:0:shortest=1[v_glit];` +
+    `[0:v]eq=brightness=-0.05:contrast=1.03,vignette=PI/5[bg_v];` +
+    `[bg_v][6:v]overlay=0:0:shortest=1[v_glit];` +
     `[v_glit][7:v]overlay=1180:50:shortest=1[v_act];` +
     `[v_act][1:v]overlay=0:740:eof_action=pass[v_subs];` +
     `[v_subs][4:v]overlay=0:0:enable='not(${enableExpr})'[v_idle];` +
