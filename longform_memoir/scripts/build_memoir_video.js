@@ -252,7 +252,10 @@ async function renderRoundedSubtitleTrack(browser, phrases, chapterDur, tempDir,
 
   const concatTxt = path.join(tempDir, `ch_${chIdx}_subs_concat.txt`);
   fs.writeFileSync(concatTxt, concatLines.join('\n'), 'utf8');
-  return { concatTxt, subDir };
+  const subsAvi = path.join(tempDir, `ch_${chIdx}_subs.avi`);
+  execSync(`ffmpeg -y -loglevel error -f concat -safe 0 -i "${concatTxt}" -vf "fps=30,format=rgba" -c:v utvideo -r 30 "${subsAvi}"`, { stdio: 'inherit' });
+  try { fs.unlinkSync(concatTxt); } catch (_) {}
+  return { subsAvi, subDir };
 }
 
 async function ensureWaveformAssets(browser, idlePngPath, outMovPath) {
@@ -507,13 +510,13 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
   fs.writeFileSync(chBrollConcat, concatLines.join('\n'), 'utf8');
 
   const phrases = buildSubtitlePhrases(boundaries, chapter.narration_text, voiceDur);
-  const { concatTxt: subsConcatTxt, subDir } = await renderRoundedSubtitleTrack(browser, phrases, chapterDur, TEMP_DIR, idx);
+  const { subsAvi, subDir } = await renderRoundedSubtitleTrack(browser, phrases, chapterDur, TEMP_DIR, idx);
 
   const enableExpr = buildSpeechEnableExpr(boundaries, voiceDur);
   const args = [
     '-y', '-loglevel', 'warning',
     '-f', 'concat', '-safe', '0', '-i', chBrollConcat,
-    '-f', 'concat', '-safe', '0', '-i', subsConcatTxt,
+    '-i', subsAvi,
     '-i', chVoice,
     '-stream_loop', '-1', '-i', bgmPath,
     '-loop', '1', '-t', chapterDur.toFixed(2), '-i', eqAssets.idlePngPath,
@@ -523,8 +526,7 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
     '-filter_complex',
     `[0:v][6:v]overlay=0:0:shortest=1[v_glit];` +
     `[v_glit][7:v]overlay=1180:50:shortest=1[v_act];` +
-    `[1:v]fps=30[subs_v];` +
-    `[v_act][subs_v]overlay=0:740:eof_action=pass[v_subs];` +
+    `[v_act][1:v]overlay=0:740:eof_action=pass[v_subs];` +
     `[v_subs][4:v]overlay=0:0:enable='not(${enableExpr})'[v_idle];` +
     `[v_idle][5:v]overlay=0:0:shortest=1:enable='${enableExpr}',format=yuv420p[vout];` +
     `[2:a]volume=1.25,apad=pad_dur=1.5[v];` +
@@ -544,7 +546,7 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
 
   for (const c of clips) { try { fs.unlinkSync(c.path); } catch (_) {} }
   try { fs.rmSync(subDir, { recursive: true, force: true }); } catch (_) {}
-  for (const tmp of [chVoice, chBrollConcat, subsConcatTxt, chVoice.replace(/\.mp3$/i, '.json')]) {
+  for (const tmp of [chVoice, chBrollConcat, subsAvi, chVoice.replace(/\.mp3$/i, '.json')]) {
     try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (_) {}
   }
 
