@@ -212,6 +212,9 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, isDeceased,
   .story-line:has(.brush-hl) {
     margin: 2px 0;
   }
+  .story-line:last-child {
+    padding-right: 155px;
+  }
   .brush-hl {
     display: inline;
     box-decoration-break: clone;
