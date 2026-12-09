@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       drive_file_id:
-        description: 'Google Drive File ID of celebrity_longform_story_YYYY-MM-DD.json'
+        description: 'Optional Google Drive File ID (leave blank to auto-fetch today''s story by date)'
         required: false
-        default: '1n6KsPJH67KvH5MV3huFV3XtS25u3WOaK'
+        default: ''
         type: string
       upload_to_youtube:
         description: 'Upload and schedule video + Option C thumbnail to YouTube (USA peak hours)'
@@ -71,7 +71,7 @@ jobs:
 
       - name: Fetch Long-Form Story JSON & Prepare Cutout
         env:
-          DRIVE_FILE_ID: ${{ github.event.inputs.drive_file_id || '1n6KsPJH67KvH5MV3huFV3XtS25u3WOaK' }}
+          DRIVE_FILE_ID: ${{ github.event.inputs.drive_file_id }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY || '09ad47354cf2588cd01875ba6e225d07' }}
           PHONEMIZER_ESPEAK_LIBRARY: /usr/lib/x86_64-linux-gnu/libespeak-ng.so.1
         run: node longform_memoir/scripts/fetch_longform_story.js "$DRIVE_FILE_ID"
