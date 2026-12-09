@@ -635,10 +635,11 @@ async function generateThumbnails(story, options = {}) {
           const lastLine = lines[lines.length - 1];
           if (arrow && lastLine) {
             const hl = lastLine.querySelector('.brush-hl') || lastLine;
-            const fullRect = hl.getBoundingClientRect();
-            // Position in the open pocket to the right of the last red box, pointing left into it
-            const arrowLeft = Math.min(615, Math.round(fullRect.right + 14));
-            const arrowTop = Math.min(464, Math.round(fullRect.top + 2));
+            const rects = hl.getClientRects();
+            const lastRect = rects[rects.length - 1] || hl.getBoundingClientRect();
+            // Always sit cleanly to the right of the last red box line without touching it or colliding with the cutout
+            const arrowLeft = Math.min(645, Math.round(lastRect.right + 14));
+            const arrowTop = Math.min(468, Math.round(lastRect.top - 12));
             arrow.style.left = `${arrowLeft}px`;
             arrow.style.top = `${arrowTop}px`;
           }
