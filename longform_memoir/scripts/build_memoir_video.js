@@ -564,8 +564,8 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
   subTriggers.forEach((t0, sIdx) => {
     const inIdx = 8 + sIdx;
     const outLabel = sIdx === subTriggers.length - 1 ? '[v_sub_done]' : `[v_sub_${sIdx}]`;
-    filterComplex += `[${inIdx}:v]colorkey=0x00FF00:0.28:0.10,scale=720:-1,format=rgba[sub_k_${sIdx}];`;
-    filterComplex += `${lastV}[sub_k_${sIdx}]overlay=40:(H-h)/2:enable='between(t,${t0.toFixed(2)},${(t0 + 6.02).toFixed(2)})':eof_action=pass${outLabel};`;
+    filterComplex += `[${inIdx}:v]colorkey=0x00FF00:0.28:0.10,scale=680:-1,format=rgba[sub_k_${sIdx}];`;
+    filterComplex += `${lastV}[sub_k_${sIdx}]overlay=80:(H-h)/2:enable='between(t,${t0.toFixed(2)},${(t0 + 6.02).toFixed(2)})':eof_action=pass${outLabel};`;
     lastV = outLabel;
   });
 
