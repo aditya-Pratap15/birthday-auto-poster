@@ -642,7 +642,7 @@ async function generateThumbnails(story, options = {}) {
             const lastRect = rects[rects.length - 1] || hl.getBoundingClientRect();
             // Always sit cleanly to the right of the last red box line without touching it or colliding with the cutout
             const arrowLeft = Math.min(645, Math.round(lastRect.right + 14));
-            const arrowTop = Math.min(468, Math.round(lastRect.top - 12));
+            const arrowTop = Math.min(482, Math.round(lastRect.top + 4));
             arrow.style.left = `${arrowLeft}px`;
             arrow.style.top = `${arrowTop}px`;
           }
