@@ -569,11 +569,21 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
     lastV = outLabel;
   });
 
+  let audioMixInputs = `[v][b]`;
+  let subAudioFilters = '';
+  subTriggers.forEach((t0, sIdx) => {
+    const inIdx = 8 + sIdx;
+    const delayMs = Math.round(t0 * 1000);
+    subAudioFilters += `[${inIdx}:a]adelay=${delayMs}|${delayMs},volume=1.0[sub_a_${sIdx}];`;
+    audioMixInputs += `[sub_a_${sIdx}]`;
+  });
+
   filterComplex +=
     `${lastV}format=yuv420p[vout];` +
     `[2:a]volume=1.25,apad=pad_dur=1.5[v];` +
     `[3:a]volume=0.09[b];` +
-    `[v][b]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,afade=t=out:st=${Math.max(0, chapterDur - 0.6).toFixed(2)}:d=0.6[aout]`;
+    subAudioFilters +
+    `${audioMixInputs}amix=inputs=${2 + subTriggers.length}:duration=first:dropout_transition=0:normalize=0,afade=t=out:st=${Math.max(0, chapterDur - 0.6).toFixed(2)}:d=0.6[aout]`;
 
   args.push(
     '-filter_complex', filterComplex,
