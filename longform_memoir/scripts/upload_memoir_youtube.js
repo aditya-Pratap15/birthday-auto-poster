@@ -25,17 +25,21 @@ function getMemoirPeakScheduleIso(dateStr) {
     : new Date().toISOString().slice(0, 10);
 
   // 18:45 EST = 23:45 UTC (prime USA evening peak for 65+ memoir viewers)
-  const baseUtcMs = new Date(`${baseDate}T23:45:00Z`).getTime();
+  let targetDate = new Date(`${baseDate}T23:45:00Z`);
   let jitterMin = Math.floor(Math.random() * 35) - 15; // -15..+19 min around 6:45 PM EST
-  const rawDate = new Date(baseUtcMs + jitterMin * 60 * 1000);
-  const m = rawDate.getUTCMinutes();
+  targetDate = new Date(targetDate.getTime() + jitterMin * 60 * 1000);
+  const m = targetDate.getUTCMinutes();
   if (m === 0 || m === 30) {
-    rawDate.setUTCMinutes(m + (Math.random() < 0.5 ? 4 : -3));
+    targetDate.setUTCMinutes(m + (Math.random() < 0.5 ? 4 : -3));
   }
-  rawDate.setUTCSeconds(7 + Math.floor(Math.random() * 48));
+  targetDate.setUTCSeconds(7 + Math.floor(Math.random() * 48));
 
-  const targetSec = Math.max(Math.floor(rawDate.getTime() / 1000), nowSec + 900);
-  return new Date(targetSec * 1000).toISOString();
+  // If the target slot already passed (e.g. re-running yesterday's date), roll forward to the next upcoming USA evening peak
+  while (Math.floor(targetDate.getTime() / 1000) < nowSec + 900) {
+    targetDate = new Date(targetDate.getTime() + 24 * 3600 * 1000);
+  }
+
+  return targetDate.toISOString();
 }
 
 async function getAccessToken(clientId, clientSecret, refreshToken) {
