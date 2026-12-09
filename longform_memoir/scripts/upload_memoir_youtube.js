@@ -12,6 +12,7 @@ const https = require('https');
 
 const MEMOIR_DIR = path.resolve(__dirname, '..');
 const OUTPUT_DIR = path.join(MEMOIR_DIR, 'output');
+const PRIMARY_HASHTAGS = '#familydrama #revengestories #revenge #familyrevenge #familystory #familystories #betrayalstory #revengestory #storytime #emotionalstory #emotionalstories #karmastories #karmastory #AITA #redditfamilydrama #truestory #audiostory #BlackWomenOver50 #StoriesForTVViewers #plottwist #twistending #suspensestory #satisfyingending #familybetrayal #familysecrets #goldenchild #favoritism #toxicparents #motherinlawstories #marriagedrama #divorcestory #husbandbetrayal #husbandwifestory #justicestory #sisters #militaryfamily #protectchildren #surrogacy #chef #reckoning #dadfamilyrevenge #PaybackStoryRoom #PayBackStoryRoom #PaybackStory #CrimsonReckoningTales #calmdramastories #revengeepisodes #RevengeApple #RevengeBrokenTrust #ButtonwoodRevenge #RevengeLily #RevengeRed #RevengeDahlia';
 
 /**
  * Compute USA Peak Evening Hours schedule timestamp (ISO-8601)
@@ -199,7 +200,8 @@ async function main() {
 
   const token = await getAccessToken(clientId, clientSecret, refreshToken);
   const disclaimer = story.disclaimer || `A dramatized first-person biographical tribute inspired by the life and career of ${story.celebrity_name}.`;
-  const description = `${disclaimer}\n\n${story.description || ''}`.trim();
+  const baseDesc = `${disclaimer}\n\n${story.description || ''}`.trim();
+  const description = `${baseDesc}\n\n${PRIMARY_HASHTAGS}`.trim();
   const publishAtIso = getMemoirPeakScheduleIso(story.publish_date || story.date);
 
   console.log(`📤 Uploading Long-Form Memoir (${(fs.statSync(videoPath).size / (1024 * 1024)).toFixed(1)} MB)...`);
