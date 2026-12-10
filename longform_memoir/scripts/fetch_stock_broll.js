@@ -129,7 +129,7 @@ async function fetchFromPixabay(query, apiKey, usedIds) {
  * Normalize a raw stock clip to 1920x1080, 25fps, yuv420p, dreamy 0.60x slow-motion (setpts=1.6667*PTS),
  * and apply a gentle Ken Burns motion effect (0: zoom in, 1: zoom out, 2: pan right, 3: pan left).
  */
-function normalizeSlowMotionClip(rawPath, outPath, motionIdx = 0) {
+function normalizeSlowMotionClip(rawPath, outPath, motionIdx = 0, ptsFactor = 1.6667) {
   const mode = motionIdx % 4;
   let motionFilter = '';
   if (mode === 0) {
@@ -148,7 +148,7 @@ function normalizeSlowMotionClip(rawPath, outPath, motionIdx = 0) {
 
   const cmd =
     `ffmpeg -y -loglevel error -i "${rawPath}" ` +
-    `-vf "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setpts=1.6667*PTS,${motionFilter},fps=25,format=yuv420p" ` +
+    `-vf "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setpts=${ptsFactor}*PTS,${motionFilter},fps=25,format=yuv420p" ` +
     `-an -c:v libx264 -preset veryfast -crf 22 "${outPath}"`;
   execSync(cmd, { stdio: 'pipe', maxBuffer: 50 * 1024 * 1024 });
 }
@@ -189,9 +189,12 @@ async function prepareChapterBroll(queries, targetDurationSec, tempDir, chapterI
           if (accumulatedSec >= bankTarget) break;
           usedIds.add(`drive_${f.id}`);
           usedIds.add(f.name.replace(/\.mp4$/i, ''));
+          const rawDrivePath = path.join(tempDir, `ch${chapterIdx}_drv_raw_${clipCounter}.mp4`);
           const localDrivePath = path.join(tempDir, `ch${chapterIdx}_drv_${clipCounter}.mp4`);
           try {
-            await downloadFile(f.downloadUrl, localDrivePath);
+            await downloadFile(f.downloadUrl, rawDrivePath);
+            normalizeSlowMotionClip(rawDrivePath, localDrivePath, clipCounter, 1.38);
+            try { if (fs.existsSync(rawDrivePath)) fs.unlinkSync(rawDrivePath); } catch (_) {}
             const dur = parseFloat(execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${localDrivePath}"`).toString().trim()) || 0;
             if (dur > 2) {
               normClips.push({ path: localDrivePath, duration: dur });
