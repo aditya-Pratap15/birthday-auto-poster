@@ -14,6 +14,21 @@ const MEMOIR_DIR = path.resolve(__dirname, '..');
 const OUTPUT_DIR = path.join(MEMOIR_DIR, 'output');
 const PRIMARY_HASHTAGS = '#familydrama #revengestories #revenge #familyrevenge #familystory #familystories #betrayalstory #revengestory #storytime #emotionalstory #emotionalstories #karmastories #karmastory #AITA #redditfamilydrama #truestory #audiostory #BlackWomenOver50 #StoriesForTVViewers #plottwist #twistending #suspensestory #satisfyingending #familybetrayal #familysecrets #goldenchild #favoritism #toxicparents #motherinlawstories #marriagedrama #divorcestory #husbandbetrayal #husbandwifestory #justicestory #sisters #militaryfamily #protectchildren #surrogacy #chef #reckoning #dadfamilyrevenge #PaybackStoryRoom #PayBackStoryRoom #PaybackStory #CrimsonReckoningTales #calmdramastories #revengeepisodes #RevengeApple #RevengeBrokenTrust #ButtonwoodRevenge #RevengeLily #RevengeRed #RevengeDahlia';
 
+const MUSIC_CREDITS = `🎵 Music Credits:
+• "The Epic Hero" by Keys of Moon
+  https://www.youtube.com/@KeysofMoonMusic
+  Licensed under Creative Commons: By Attribution 3.0 (CC BY 3.0)
+
+• "Embrace" by Sappheiros
+  https://www.youtube.com/@Sappheiros
+  Licensed under Creative Commons: By Attribution 3.0 (CC BY 3.0)
+
+• "The Travelling Symphony" by Savfk
+  https://www.youtube.com/@SavfkMusic
+  Licensed under Creative Commons: By Attribution 4.0 (CC BY 4.0)
+
+• "Quiet Echoes" by Brioso`;
+
 /**
  * Compute USA Peak Evening Hours schedule timestamp (ISO-8601)
  * Targets ~6:30 PM - 8:30 PM EST (3:30 PM - 5:30 PM PST) with human-like minute/second jitter
@@ -201,7 +216,7 @@ async function main() {
   const token = await getAccessToken(clientId, clientSecret, refreshToken);
   const disclaimer = story.disclaimer || `A dramatized first-person biographical tribute inspired by the life and career of ${story.celebrity_name}.`;
   const baseDesc = `${disclaimer}\n\n${story.description || ''}`.trim();
-  const description = `${baseDesc}\n\n${PRIMARY_HASHTAGS}`.trim();
+  const description = `${baseDesc}\n\n${MUSIC_CREDITS}\n\n${PRIMARY_HASHTAGS}`.trim();
   const publishAtIso = getMemoirPeakScheduleIso(story.publish_date || story.date);
 
   console.log(`📤 Uploading Long-Form Memoir (${(fs.statSync(videoPath).size / (1024 * 1024)).toFixed(1)} MB)...`);
