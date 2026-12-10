@@ -83,18 +83,15 @@ function pickRandomSoftPalette(seedIndex = null) {
   return SOFT_BG_PALETTES[Math.floor(Math.random() * SOFT_BG_PALETTES.length)];
 }
 
-const DEFAULT_PANEL_LINES = [
-  { text: 'I MADE PARAMOUNT $100 MILLION.', color: '#FACC15' },
-  { text: 'THEN MY 10-YEAR-OLD BEAT ME FOR THE OSCAR.', color: '#FFFFFF', highlightBg: '#DC2626' },
-  { text: 'EVERYONE THOUGHT I WAS PROUD...', color: '#FACC15' },
-  { text: 'THEY NEVER SAW WHAT HAPPENED BEHIND CLOSED DOORS.', color: '#FFFFFF' },
-  { text: "AT FARRAH'S FUNERAL, I SMILED AT A STRANGER—", color: '#FACC15' },
-  { text: 'UNTIL SOMEONE WHISPERED...', color: '#FFFFFF', highlightBg: '#DC2626' }
-];
-const DEFAULT_BOTTOM_BANNER = '"RYAN... THAT\'S YOUR OWN DAUGHTER."';
-
-function parseColorSpec(spec, fallbackColor = '#FFFFFF') {
-  const s = String(spec || '');
+function parseColorSpec(item, fallbackColor = '#FFFFFF') {
+  if (item && typeof item === 'object') {
+    const hex = item.hex || item.text_hex;
+    const hlBg = item.highlight_bg || item.highlightBg || (item.bg_highlight ? '#DC2626' : null);
+    if (hex) {
+      return hlBg ? { color: hex, highlightBg: hlBg } : { color: hex };
+    }
+  }
+  const s = String((item && item.color) || item || '');
   const isHighlight = /red\s*brush\s*highlight/i.test(s);
   const matches = [...s.matchAll(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/g)].map(m => `#${m[1]}`);
   if (isHighlight) {
@@ -108,23 +105,25 @@ function parseColorSpec(spec, fallbackColor = '#FFFFFF') {
 
 function deriveOptionCPanel(story) {
   const vC = story.thumbnail_ab_variants && story.thumbnail_ab_variants.variant_c_full_story_panel;
-  if (vC && Array.isArray(vC.text_lines) && vC.text_lines.length > 0) {
-    const lines = vC.text_lines.slice(0, 6).map(item => {
-      const parsed = parseColorSpec(item.color, '#FFFFFF');
+  const rawLines = vC && (vC.text_lines || vC.panel_lines || vC.lines);
+  if (Array.isArray(rawLines) && rawLines.length > 0) {
+    const lines = rawLines.slice(0, 6).map(item => {
+      const parsed = parseColorSpec(item, '#FFFFFF');
       return { text: item.text, ...parsed };
     });
-    const banner = (vC.bottom_banner && vC.bottom_banner.text) || vC.bottom_banner || DEFAULT_BOTTOM_BANNER;
+    const banner = (vC.bottom_banner && vC.bottom_banner.text) || vC.bottom_banner || `${(story.celebrity_name || 'HOLLYWOOD').toUpperCase()} — UNTOLD STORY`;
     return { lines, banner };
   }
   if (Array.isArray(story.thumbnail_panel_lines) && story.thumbnail_panel_lines.length > 0) {
     return {
       lines: story.thumbnail_panel_lines.slice(0, 6),
-      banner: story.thumbnail_bottom_banner || DEFAULT_BOTTOM_BANNER
+      banner: story.thumbnail_bottom_banner || `${(story.celebrity_name || 'HOLLYWOOD').toUpperCase()} — UNTOLD STORY`
     };
   }
+  const hook = deriveHookLines(story);
   return {
-    lines: DEFAULT_PANEL_LINES,
-    banner: story.thumbnail_bottom_banner || DEFAULT_BOTTOM_BANNER
+    lines: hook.map((t, i) => ({ text: t, color: i % 2 === 0 ? '#FACC15' : '#FFFFFF' })),
+    banner: story.thumbnail_bottom_banner || `${(story.celebrity_name || 'HOLLYWOOD').toUpperCase()} — TRUE STORY`
   };
 }
 
