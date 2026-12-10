@@ -20,6 +20,7 @@ const TEMP_DIR = path.join(MEMOIR_DIR, 'temp_build');
 const KOKORO_SCRIPT = path.join(REPO_DIR, 'scripts', 'kokoro_tts_generator.py');
 const REMBG_SCRIPT = path.join(REPO_DIR, 'scripts', 'remove_background.py');
 const SUBSCRIBE_BELL_MP4 = path.join(MEMOIR_DIR, 'assets', 'subscribe_bell.mp4');
+const SUBSCRIBE_3D_HTML = path.join(MEMOIR_DIR, 'assets', 'subscribe_3d_btn.html');
 const TMDB_API_KEY = '09ad47354cf2588cd01875ba6e225d07';
 
 if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
@@ -390,6 +391,37 @@ async function ensureFireGlitterLoop(browser, outMovPath) {
   return outMovPath;
 }
 
+async function ensureSubscribe3dBtnMov(browser, outMovPath) {
+  if (fs.existsSync(outMovPath)) return outMovPath;
+  if (!fs.existsSync(SUBSCRIBE_3D_HTML)) return null;
+  const fDir = path.join(TEMP_DIR, 'sub3d_frames');
+  if (fs.existsSync(fDir)) fs.rmSync(fDir, { recursive: true, force: true });
+  fs.mkdirSync(fDir, { recursive: true });
+
+  const page = await browser.newPage();
+  await page.setViewport({ width: 520, height: 260, deviceScaleFactor: 1 });
+  await page.setContent(fs.readFileSync(SUBSCRIBE_3D_HTML, 'utf8'), { waitUntil: 'load' });
+  await page.evaluate(() => { if (typeof window.playFullSequence === 'function') window.playFullSequence(); });
+
+  const fps = 25;
+  const animFrames = 75; // 3.0s animation
+  for (let f = 0; f < animFrames; f++) {
+    await page.screenshot({ path: path.join(fDir, `f_${String(f).padStart(4, '0')}.png`), type: 'png', omitBackground: true });
+    await new Promise(r => setTimeout(r, 40));
+  }
+  await page.close();
+
+  // Hold the final SUBSCRIBED frame for the remaining 3.02s (6.02s total)
+  const lastFrame = path.join(fDir, `f_${String(animFrames - 1).padStart(4, '0')}.png`);
+  for (let f = animFrames; f < 151; f++) {
+    fs.copyFileSync(lastFrame, path.join(fDir, `f_${String(f).padStart(4, '0')}.png`));
+  }
+
+  execSync(`ffmpeg -y -loglevel error -framerate ${fps} -i "${path.join(fDir, 'f_%04d.png')}" -c:v qtrle -pix_fmt argb "${outMovPath}"`, { stdio: 'inherit' });
+  try { fs.rmSync(fDir, { recursive: true, force: true }); } catch (_) {}
+  return outMovPath;
+}
+
 async function ensureActorCutoutCard(browser, celebName, outPngPath) {
   if (fs.existsSync(outPngPath)) return outPngPath;
   const actorRaw = path.join(TEMP_DIR, 'video_actor_raw.jpg');
@@ -487,7 +519,7 @@ async function ensureActorCutoutCard(browser, celebName, outPngPath) {
   return outPngPath;
 }
 
-async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, glitterMov, actorCardPng, usedIds, isLastChapter = false, subState = { count: 0 }) {
+async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, glitterMov, actorCardPng, usedIds, isLastChapter = false, subState = { count: 0 }, sub3dMov = null) {
   console.log(`\n📖 [Chapter ${idx + 1}] ${chapter.title}`);
   const chVoice = path.join(TEMP_DIR, `ch_${idx}_voice.mp3`);
   const chBrollConcat = path.join(TEMP_DIR, `ch_${idx}_broll_list.txt`);
@@ -551,6 +583,12 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
   for (const t0 of subTriggers) {
     args.push('-itsoffset', t0.toFixed(2), '-i', SUBSCRIBE_BELL_MP4);
   }
+  const sub3dStartIdx = 8 + subTriggers.length;
+  if (sub3dMov) {
+    for (const t0 of subTriggers) {
+      args.push('-itsoffset', t0.toFixed(2), '-i', sub3dMov);
+    }
+  }
 
   let filterComplex =
     `[0:v]eq=brightness=-0.05:contrast=1.03,vignette=PI/5[bg_v];` +
@@ -563,10 +601,17 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
   let lastV = '[v_eq]';
   subTriggers.forEach((t0, sIdx) => {
     const inIdx = 8 + sIdx;
-    const outLabel = sIdx === subTriggers.length - 1 ? '[v_sub_done]' : `[v_sub_${sIdx}]`;
+    const isLastTrigger = sIdx === subTriggers.length - 1;
+    const bellOut = (!sub3dMov && isLastTrigger) ? '[v_sub_done]' : `[v_bell_${sIdx}]`;
     filterComplex += `[${inIdx}:v]colorkey=0x00FF00:0.28:0.10,scale=680:-1,format=rgba[sub_k_${sIdx}];`;
-    filterComplex += `${lastV}[sub_k_${sIdx}]overlay=80:(H-h)/2:enable='between(t,${t0.toFixed(2)},${(t0 + 6.02).toFixed(2)})':eof_action=pass${outLabel};`;
-    lastV = outLabel;
+    filterComplex += `${lastV}[sub_k_${sIdx}]overlay=80:(H-h)/2:enable='between(t,${t0.toFixed(2)},${(t0 + 6.02).toFixed(2)})':eof_action=pass${bellOut};`;
+    lastV = bellOut;
+    if (sub3dMov) {
+      const btnInIdx = sub3dStartIdx + sIdx;
+      const btnOut = isLastTrigger ? '[v_sub_done]' : `[v_btn_${sIdx}]`;
+      filterComplex += `${lastV}[${btnInIdx}:v]overlay=160:(H-h)/2-175:enable='between(t,${t0.toFixed(2)},${(t0 + 6.02).toFixed(2)})':eof_action=pass${btnOut};`;
+      lastV = btnOut;
+    }
   });
 
   let audioMixInputs = `[v][b]`;
@@ -635,13 +680,15 @@ async function main() {
   let eqAssets = null;
   let glitterMov = null;
   let actorCardPng = null;
+  let sub3dMov = null;
   try {
     eqAssets = await ensureWaveformAssets(browser, path.join(TEMP_DIR, 'eq_idle.png'), path.join(TEMP_DIR, 'eq_loop.mov'));
     glitterMov = await ensureFireGlitterLoop(browser, path.join(TEMP_DIR, 'glitter_loop.mov'));
     actorCardPng = await ensureActorCutoutCard(browser, celebName, path.join(TEMP_DIR, `${safeName}_actor_card.png`));
+    sub3dMov = await ensureSubscribe3dBtnMov(browser, path.join(TEMP_DIR, 'sub_3d_btn.mov'));
     const subState = { count: 0 };
     for (let i = 0; i < chapters.length; i++) {
-      const chMp4 = await buildChapter(browser, chapters[i], i, story.gender || 'male', bgmPath, eqAssets, glitterMov, actorCardPng, usedIds, i === chapters.length - 1, subState);
+      const chMp4 = await buildChapter(browser, chapters[i], i, story.gender || 'male', bgmPath, eqAssets, glitterMov, actorCardPng, usedIds, i === chapters.length - 1, subState, sub3dMov);
       chapterMp4s.push(chMp4);
     }
   } finally {
@@ -653,6 +700,7 @@ async function main() {
   }
   try { if (glitterMov && fs.existsSync(glitterMov)) fs.unlinkSync(glitterMov); } catch (_) {}
   try { if (actorCardPng && fs.existsSync(actorCardPng)) fs.unlinkSync(actorCardPng); } catch (_) {}
+  try { if (sub3dMov && fs.existsSync(sub3dMov)) fs.unlinkSync(sub3dMov); } catch (_) {}
 
   const masterList = path.join(TEMP_DIR, 'master_concat.txt');
   fs.writeFileSync(masterList, chapterMp4s.map(p => `file '${p.replace(/\\/g, '/')}'`).join('\n'), 'utf8');
