@@ -403,7 +403,7 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, isDeceased,
   </div>
   <div class="true-story-brush">
     <svg viewBox="0 0 830 126" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M 0,0 L 758,0 Q 772,1 768,5 L 716,18 Q 711,20 717,21 L 802,25 Q 810,27 802,30 L 724,38 Q 718,40 725,42 L 762,48 Q 768,51 761,54 L 732,62 Q 727,65 734,67 L 780,75 Q 788,78 780,81 L 742,89 Q 737,92 744,94 L 792,102 Q 800,104 792,107 L 750,113 Q 744,115 751,117 L 818,121 Q 826,123 818,126 L 0,126 Z" fill="#FF4D00"/>
+      <path d="M 0,0 L 758,0 Q 772,1 768,5 L 716,18 Q 711,20 717,21 L 802,25 Q 810,27 802,30 L 724,38 Q 718,40 725,42 L 762,48 Q 768,51 761,54 L 732,62 Q 727,65 734,67 L 780,75 Q 788,78 780,81 L 742,89 Q 737,92 744,94 L 792,102 Q 800,104 792,107 L 750,113 Q 744,115 751,117 L 818,121 Q 826,123 818,126 L 0,126 Z" fill="#22ff00"/>
     </svg>
     <div class="true-story-text">- TRUE STORY -</div>
   </div>
