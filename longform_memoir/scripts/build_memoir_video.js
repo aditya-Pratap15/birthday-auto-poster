@@ -574,7 +574,7 @@ async function buildChapter(browser, chapter, idx, gender, bgmPath, eqAssets, gl
   subTriggers.forEach((t0, sIdx) => {
     const inIdx = 8 + sIdx;
     const delayMs = Math.round(t0 * 1000);
-    subAudioFilters += `[${inIdx}:a]adelay=${delayMs}|${delayMs},volume=1.0[sub_a_${sIdx}];`;
+    subAudioFilters += `[${inIdx}:a]adelay=${delayMs}|${delayMs},volume=0.82[sub_a_${sIdx}];`;
     audioMixInputs += `[sub_a_${sIdx}]`;
   });
 
