@@ -2,7 +2,7 @@ name: Long-Form Memoir Video (Manual 6th Slot)
 
 on:
   schedule:
-    - cron: '15 3 * * *'  # 8:45 AM IST daily (03:15 UTC)
+    - cron: '23 3 * * *'  # 8:53 AM IST daily (03:23 UTC - off-peak minute)
   workflow_dispatch:
     inputs:
       drive_file_id:
