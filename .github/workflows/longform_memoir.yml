@@ -1,6 +1,10 @@
 name: Long-Form Memoir Video (Manual 6th Slot)
 
 on:
+  workflow_run:
+    workflows: ["Daily Birthday Poster"]
+    types:
+      - completed
   schedule:
     - cron: '23 3 * * *'  # 8:53 AM IST daily (03:23 UTC - off-peak minute)
   workflow_dispatch:
