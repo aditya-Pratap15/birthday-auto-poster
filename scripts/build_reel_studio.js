@@ -315,7 +315,7 @@ async function generateVoiceover(rawText, gender, outputPath, maxRetries = 3) {
     fs.writeFileSync(tempTextPath, text, 'utf8');
 
     const kokoroCommands = [
-      `uv run --with kokoro --with faster-whisper --with soundfile --with numpy python "${kokoroScript}" "${tempTextPath}" "${kokoroVoice}" "${outputPath}" "${subJsonPath}"`,
+      `uv run --with "torch==2.15.0" --with kokoro --with faster-whisper --with soundfile --with numpy python "${kokoroScript}" "${tempTextPath}" "${kokoroVoice}" "${outputPath}" "${subJsonPath}"`,
       `python3 "${kokoroScript}" "${tempTextPath}" "${kokoroVoice}" "${outputPath}" "${subJsonPath}"`,
       `python "${kokoroScript}" "${tempTextPath}" "${kokoroVoice}" "${outputPath}" "${subJsonPath}"`
     ];

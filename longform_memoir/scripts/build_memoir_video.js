@@ -80,7 +80,7 @@ function synthesizeCalmNarration(text, gender, outMp3) {
   const textFile = outMp3.replace(/\.mp3$/i, '_text.txt');
   fs.writeFileSync(textFile, cleanText, 'utf8');
 
-  const cmd = `uv run --with kokoro --with faster-whisper --with soundfile --with numpy python "${KOKORO_SCRIPT}" "${textFile}" "${voice}" "${rawMp3}" "${wordsJson}"`;
+  const cmd = `uv run --with "torch==2.15.0" --with kokoro --with faster-whisper --with soundfile --with numpy python "${KOKORO_SCRIPT}" "${textFile}" "${voice}" "${rawMp3}" "${wordsJson}"`;
   execSync(cmd, { stdio: 'inherit', maxBuffer: 50 * 1024 * 1024 });
   try { if (fs.existsSync(textFile)) fs.unlinkSync(textFile); } catch (_) {}
 

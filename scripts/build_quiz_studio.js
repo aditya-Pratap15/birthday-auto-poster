@@ -128,7 +128,7 @@ async function synthesizeVoiceWithRetry(text, voiceName, destPath, retries = 3) 
     const pyBin = process.env.PYTHON_BIN || null;
 
     const kokoroCommands = [
-      `uv run --with kokoro --with faster-whisper --with soundfile --with numpy python "${kokoroScript}" "${tempTextPath}" "${voiceName}" "${destPath}" "${subJsonPath}"`,
+      `uv run --with "torch==2.15.0" --with kokoro --with faster-whisper --with soundfile --with numpy python "${kokoroScript}" "${tempTextPath}" "${voiceName}" "${destPath}" "${subJsonPath}"`,
       ...(pyBin ? [`"${pyBin}" "${kokoroScript}" "${tempTextPath}" "${voiceName}" "${destPath}" "${subJsonPath}"`] : []),
       `python3 "${kokoroScript}" "${tempTextPath}" "${voiceName}" "${destPath}" "${subJsonPath}"`,
       `python "${kokoroScript}" "${tempTextPath}" "${voiceName}" "${destPath}" "${subJsonPath}"`
