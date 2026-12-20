@@ -101,11 +101,60 @@ function splitScriptIntoChapters(scriptText, targetWordsPerChapter = 800) {
   return chapters;
 }
 
+function getExplicitGender(raw) {
+  const candidates = [
+    raw.gender,
+    raw.celebrity_gender,
+    raw.voice_gender,
+    raw.sex,
+    raw.metadata && raw.metadata.gender,
+    raw.youtube_metadata && raw.youtube_metadata.gender
+  ];
+  for (const val of candidates) {
+    if (typeof val === 'string') {
+      const v = val.trim().toLowerCase();
+      if (v === 'female' || v === 'f' || v === 'woman') return 'female';
+      if (v === 'male' || v === 'm' || v === 'man') return 'male';
+    }
+  }
+  return null;
+}
+
+function inferGenderFromText(text) {
+  const t = (text || '').toLowerCase();
+  const fMatches = (t.match(/\b(actress|she|her|hers|herself|woman|girl|female)\b/g) || []).length;
+  const mMatches = (t.match(/\b(actor|he|his|him|himself|man|boy|male)\b/g) || []).length;
+  if (fMatches > mMatches) return 'female';
+  if (mMatches > fMatches) return 'male';
+  return null;
+}
+
+function inferGenderFromWiki(celebName) {
+  return new Promise(resolve => {
+    const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(celebName)}`;
+    const req = https.get(url, { headers: { 'User-Agent': 'BirthdayAutoPoster/1.0' } }, res => {
+      let data = '';
+      res.on('data', chunk => { data += chunk; });
+      res.on('end', () => {
+        try {
+          if (res.statusCode !== 200) return resolve(null);
+          const json = JSON.parse(data);
+          resolve(inferGenderFromText(json.extract || ''));
+        } catch (_) {
+          resolve(null);
+        }
+      });
+    });
+    req.on('error', () => resolve(null));
+    req.setTimeout(8000, () => { req.destroy(); resolve(null); });
+  });
+}
+
 function inferGender(raw) {
-  if (raw.gender) return raw.gender;
-  const desc = (raw.youtube_metadata?.description || raw.description || '').toLowerCase();
-  if (/\bher own words\b|\bshe\b|\bher career\b/.test(desc)) return 'female';
-  return 'male';
+  const explicit = getExplicitGender(raw);
+  if (explicit) return explicit;
+  const text = `${raw.title || ''} ${raw.youtube_metadata?.title || ''} ${raw.youtube_metadata?.description || ''} ${raw.description || ''}`;
+  return inferGenderFromText(text) || null;
 }
 
 function normalizeStory(raw) {
@@ -242,6 +291,14 @@ async function main() {
   }
 
   const normalized = normalizeStory(rawStory);
+  if (!getExplicitGender(rawStory)) {
+    const wikiGender = await inferGenderFromWiki(normalized.celebrity_name);
+    if (wikiGender) {
+      normalized.gender = wikiGender;
+      console.log(`🔎 Detected gender from Wikipedia for ${normalized.celebrity_name}: ${wikiGender}`);
+    }
+  }
+  if (!normalized.gender) normalized.gender = 'male';
   if (!normalized.chapters || normalized.chapters.length === 0) {
     throw new Error('Normalized story has 0 chapters.');
   }
