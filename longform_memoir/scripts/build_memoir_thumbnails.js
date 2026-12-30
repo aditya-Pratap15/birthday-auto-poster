@@ -114,6 +114,29 @@ function deriveOptionCPanel(story) {
     const banner = (vC.bottom_banner && vC.bottom_banner.text) || vC.bottom_banner || `${(story.celebrity_name || 'HOLLYWOOD').toUpperCase()} — UNTOLD STORY`;
     return { lines, banner };
   }
+  if (vC && (vC.line_1 || vC.line_2)) {
+    const lines = [];
+    for (let i = 1; i <= 6; i++) {
+      const text = vC[`line_${i}`];
+      if (!text || typeof text !== 'string') continue;
+      const colorName = String(vC[`line_${i}_color_name`] || '');
+      const hex = String(vC[`line_${i}_hex`] || '');
+      const bgHex = vC[`line_${i}_bg_hex`] || vC[`line_${i}_highlight_bg`] || null;
+      if (bgHex) {
+        lines.push({ text, color: hex || '#FFFFFF', highlightBg: bgHex });
+      } else if (/red/i.test(colorName) || /^#?dc2626$/i.test(hex) || /^#?ff0000$/i.test(hex)) {
+        lines.push({ text, color: '#FFFFFF', highlightBg: '#DC2626' });
+      } else {
+        const fallback = i % 2 === 0 ? '#FACC15' : '#FFFFFF';
+        const parsed = parseColorSpec({ hex: hex || undefined, color: colorName }, fallback);
+        lines.push({ text, ...parsed });
+      }
+    }
+    if (lines.length > 0) {
+      const banner = (vC.bottom_banner && vC.bottom_banner.text) || vC.bottom_banner || `${(story.celebrity_name || 'HOLLYWOOD').toUpperCase()} — UNTOLD STORY`;
+      return { lines, banner };
+    }
+  }
   if (Array.isArray(story.thumbnail_panel_lines) && story.thumbnail_panel_lines.length > 0) {
     return {
       lines: story.thumbnail_panel_lines.slice(0, 6),
@@ -403,7 +426,7 @@ function buildOptionCHtml({ cutoutUri, softPalette, bgUri, arrowUri, isDeceased,
   </div>
   <div class="true-story-brush">
     <svg viewBox="0 0 830 126" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M 0,0 L 758,0 Q 772,1 768,5 L 716,18 Q 711,20 717,21 L 802,25 Q 810,27 802,30 L 724,38 Q 718,40 725,42 L 762,48 Q 768,51 761,54 L 732,62 Q 727,65 734,67 L 780,75 Q 788,78 780,81 L 742,89 Q 737,92 744,94 L 792,102 Q 800,104 792,107 L 750,113 Q 744,115 751,117 L 818,121 Q 826,123 818,126 L 0,126 Z" fill="#00B4FF"/>
+      <path d="M 0,0 L 758,0 Q 772,1 768,5 L 716,18 Q 711,20 717,21 L 802,25 Q 810,27 802,30 L 724,38 Q 718,40 725,42 L 762,48 Q 768,51 761,54 L 732,62 Q 727,65 734,67 L 780,75 Q 788,78 780,81 L 742,89 Q 737,92 744,94 L 792,102 Q 800,104 792,107 L 750,113 Q 744,115 751,117 L 818,121 Q 826,123 818,126 L 0,126 Z" fill="#22ff00"/>
     </svg>
     <div class="true-story-text">- TRUE STORY -</div>
   </div>
